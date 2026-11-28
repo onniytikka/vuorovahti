@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vuorovahti
+          POSTGRES_PASSWORD: vuorovahti
+          POSTGRES_DB: vuorovahti_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vuorovahti"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://vuorovahti:vuorovahti@localhost:5432/vuorovahti_test
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Formatting
+        run: ruff format --check .
+
+      - name: Test (against real PostgreSQL)
+        run: pytest -v
+
+  smoke:
+    # Starts the real stack (gunicorn + PostgreSQL + demo data), which unit tests never do.
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start db and web, wait until healthy
+        run: docker compose up --build --detach --wait
+      - name: Health check
+        run: curl --fail --silent http://localhost:8000/health
+      - name: Day view renders with demo data
+        run: curl --fail --silent http://localhost:8000/ | grep -q "Vuorovahti"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs

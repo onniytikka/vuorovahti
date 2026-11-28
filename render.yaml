@@ -1,0 +1,26 @@
+# Render Blueprint: one free web service + one free PostgreSQL database.
+# Render > New > Blueprint > pick this repo. Note: Render's free database expires after
+# 30 days; recreate it (and run the seed again) if the demo must stay up longer.
+services:
+  - type: web
+    name: vuorovahti
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: flask --app app init-db && flask --app app seed --if-empty && gunicorn --bind 0.0.0.0:$PORT --workers 2 'app:create_app()'
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: vuorovahti-db
+          property: connectionString
+
+databases:
+  - name: vuorovahti-db
+    plan: free
+    databaseName: vuorovahti
+    user: vuorovahti
