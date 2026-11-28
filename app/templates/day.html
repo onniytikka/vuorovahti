@@ -15,7 +15,8 @@
     {% endif %}
   </section>
 {% else %}
-  <p class="summary">{{ visit_count }} käyntiä · {{ by_cleaner | length }} siivoojaa töissä</p>
+  <p class="summary">{{ visit_count }} käyntiä · {{ by_cleaner | length }} siivoojaa töissä
+    {%- if absent %} · Poissa: {{ absent | map(attribute='name') | join(', ') }}{% endif %}</p>
 
   {% if unassigned %}
   <section class="alert" aria-labelledby="unassigned-title">
@@ -43,6 +44,12 @@
       <header class="card-head">
         <h2 id="cleaner-{{ cleaner.id }}">{{ cleaner.name }}</h2>
         <span class="muted">{{ cleaner.area }} · {{ (visits | sum(attribute='duration_min') / 60) | round(1) }} h</span>
+        <form method="post" action="{{ url_for('web.record_absence') }}" class="inline"
+              onsubmit="return confirm('Merkitäänkö {{ cleaner.name }} sairaaksi tälle päivälle? Hänen käyntinsä jäävät ilman tekijää.')">
+          <input type="hidden" name="cleaner_id" value="{{ cleaner.id }}">
+          <input type="hidden" name="date" value="{{ day.isoformat() }}">
+          <button class="btn btn-small" type="submit">Merkitse sairaaksi</button>
+        </form>
       </header>
       <table>
         <thead><tr><th>Aika</th><th>Asiakas</th><th>Osoite</th><th>Palvelu</th><th>Tila</th></tr></thead>
@@ -61,5 +68,17 @@
     </section>
   {% endfor %}
   </div>
+{% endif %}
+
+{% if events %}
+<section class="log" aria-labelledby="log-title">
+  <h2 id="log-title">Tapahtumat</h2>
+  <ul>
+  {% for event in events %}
+    <li><span class="time">{{ clock(event.happened_at) }}</span>
+      {{ event.visit.customer.name }} {{ event.visit.start.strftime('%H:%M') }}: {{ event.summary }}</li>
+  {% endfor %}
+  </ul>
+</section>
 {% endif %}
 {% endblock %}

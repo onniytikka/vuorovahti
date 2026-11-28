@@ -2,12 +2,21 @@
 
 from datetime import date, timedelta
 
-from flask import Blueprint, abort, jsonify, render_template, request
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from sqlalchemy import text
 
 from app.extensions import db
-from app.services.schedule import group_by_cleaner, next_day_with_visits, unassigned, visits_for_day
-from app.services.times import finnish_date, helsinki_today
+from app.models import Cleaner
+from app.services.absences import mark_absent
+from app.services.schedule import (
+    absent_cleaners,
+    events_for_day,
+    group_by_cleaner,
+    next_day_with_visits,
+    unassigned,
+    visits_for_day,
+)
+from app.services.times import finnish_date, helsinki_clock, helsinki_today
 
 web = Blueprint("web", __name__)
 
@@ -27,12 +36,7 @@ def health():
 @web.get("/")
 def day_view():
     """The supervisor's view of one day (?date=YYYY-MM-DD, default today in Helsinki)."""
-    raw_date = request.args.get("date")
-    try:
-        day = date.fromisoformat(raw_date) if raw_date else helsinki_today()
-    except ValueError:
-        abort(400, description="Päivämäärä pitää antaa muodossa VVVV-KK-PP.")
-
+    day = parse_day(request.args.get("date"))
     visits = visits_for_day(day)
     return render_template(
         "day.html",
@@ -44,4 +48,32 @@ def day_view():
         unassigned=unassigned(visits),
         visit_count=len(visits),
         next_with_visits=None if visits else next_day_with_visits(day),
+        absent=absent_cleaners(day),
+        events=events_for_day(day),
+        clock=helsinki_clock,
     )
+
+
+@web.post("/absences")
+def record_absence():
+    """The supervisor marks a cleaner sick for a day (form on the day view)."""
+    day = parse_day(request.form.get("date"))
+    cleaner_id = request.form.get("cleaner_id", type=int)
+    if cleaner_id is None:
+        abort(400, description="Siivooja puuttuu.")
+    cleaner = db.get_or_404(Cleaner, cleaner_id)
+    uncovered = mark_absent(cleaner, day)
+    if uncovered is None:
+        flash(f"{cleaner.name} on jo merkitty poissaolevaksi tälle päivälle.", "error")
+    else:
+        visits = "käynti" if len(uncovered) == 1 else "käyntiä"
+        flash(f"{cleaner.name} merkitty poissaolevaksi, {len(uncovered)} {visits} ilman tekijää.")
+    return redirect(url_for("web.day_view", date=day.isoformat()))
+
+
+def parse_day(raw: str | None) -> date:
+    """YYYY-MM-DD from a query string or form; missing means today in Helsinki."""
+    try:
+        return date.fromisoformat(raw) if raw else helsinki_today()
+    except ValueError:
+        abort(400, description="Päivämäärä pitää antaa muodossa VVVV-KK-PP.")

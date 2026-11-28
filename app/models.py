@@ -5,7 +5,7 @@ in one time zone and a 9:00 visit is at 9:00 whatever daylight saving time does,
 is nothing to convert. Timestamps of things that happen (e.g. "reported at") would be UTC.
 """
 
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from app.extensions import db
 
@@ -97,3 +97,50 @@ class Visit(db.Model):
 
     def __repr__(self) -> str:
         return f"<Visit {self.day} {self.start:%H:%M} customer={self.customer_id}>"
+
+
+class Absence(db.Model):
+    """A cleaner can't work on a given day (e.g. called in sick). One row per cleaner per day."""
+
+    __tablename__ = "absences"
+
+    id = db.Column(db.Integer, primary_key=True)
+    cleaner_id = db.Column(db.ForeignKey("cleaners.id"), nullable=False)
+    day = db.Column(db.Date, nullable=False)
+
+    cleaner = db.relationship("Cleaner")
+
+    __table_args__ = (db.UniqueConstraint("cleaner_id", "day", name="uq_absence_cleaner_day"),)
+
+
+class EventKind:
+    """Allowed values of VisitEvent.kind."""
+
+    CLEANER_ABSENT = "cleaner_absent"
+
+
+class VisitEvent(db.Model):
+    """Log entry: what happened to a visit's cleaner or status, when, and from whom to whom."""
+
+    __tablename__ = "visit_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    visit_id = db.Column(db.ForeignKey("visits.id"), nullable=False, index=True)
+    # A moment in time, not a schedule time, so it is stored in UTC.
+    happened_at = db.Column(
+        db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
+    )
+    kind = db.Column(db.String(30), nullable=False)
+    from_cleaner_id = db.Column(db.ForeignKey("cleaners.id"), nullable=True)
+    to_cleaner_id = db.Column(db.ForeignKey("cleaners.id"), nullable=True)
+
+    visit = db.relationship("Visit")
+    from_cleaner = db.relationship("Cleaner", foreign_keys=[from_cleaner_id])
+    to_cleaner = db.relationship("Cleaner", foreign_keys=[to_cleaner_id])
+
+    @property
+    def summary(self) -> str:
+        """One Finnish line for the log on the day view."""
+        if self.kind == EventKind.CLEANER_ABSENT:
+            return f"{self.from_cleaner.name} sairastui, käynti jäi ilman tekijää"
+        return self.kind

@@ -51,3 +51,9 @@ td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: 
 .flash { padding: 8px 12px; border-radius: 8px; background: var(--ok-soft); }
 .flash-error { background: var(--bad-soft); }
 .foot { color: var(--muted); font-size: 13px; padding-bottom: 24px; }
+.inline { display: inline; margin-left: auto; }
+.btn-small { padding: 2px 10px; font-size: 13px; }
+.log { margin: 20px 0; }
+.log ul { list-style: none; padding: 0; margin: 8px 0 0; }
+.log li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.log .time { color: var(--muted); margin-right: 8px; }

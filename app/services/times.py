@@ -1,6 +1,6 @@
 """Time helpers. The business runs on Helsinki time."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 HELSINKI = ZoneInfo("Europe/Helsinki")
@@ -25,3 +25,12 @@ def helsinki_today() -> date:
 def finnish_date(day: date) -> str:
     """E.g. 'maanantai 30.11.2026'."""
     return f"{WEEKDAYS_FI[day.weekday()]} {day.day}.{day.month}.{day.year}"
+
+
+def helsinki_clock(moment: datetime) -> str:
+    """A stored UTC moment as Helsinki clock time, e.g. '9.05'."""
+    # SQLite returns timestamps without a time zone even when stored as UTC.
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    local = moment.astimezone(HELSINKI)
+    return f"{local.hour}.{local.minute:02d}"

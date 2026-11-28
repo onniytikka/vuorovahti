@@ -67,7 +67,7 @@ _Täydennä: mitä testit kattavat ja mitä testasin käsin._
 
 - [x] Runko: Flask + PostgreSQL, kuvitteellinen data (8 siivoojaa, 48 asiakasta, 3 viikkoa
       käyntejä), päivänäkymä, terveystarkistus, testit, Docker, CI
-- [ ] Poissaolon kirjaus: siivooja merkitään sairaaksi päiväksi → hänen käyntinsä muuttuvat
+- [x] Poissaolon kirjaus: siivooja merkitään sairaaksi päiväksi → hänen käyntinsä muuttuvat
       tilaan "Ilman tekijää", ja muutos kirjataan tapahtumalokiin
 - [ ] Sijaisehdotukset perusteluineen: tuttu siivooja ensin, sama alue, vapaa matka-ajat ja
       ±30 min huomioiden, viikkotunnit eivät ylity, avainten saatavuus

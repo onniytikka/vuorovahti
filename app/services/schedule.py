@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.extensions import db
-from app.models import Cleaner, Visit
+from app.models import Absence, Cleaner, Visit, VisitEvent
 
 
 def visits_for_day(day: date) -> list[Visit]:
@@ -40,3 +40,24 @@ def unassigned(visits: list[Visit]) -> list[Visit]:
 def next_day_with_visits(after: date) -> date | None:
     """The first day on or after `after` that has visits, so an empty day can link onward."""
     return db.session.scalar(select(func.min(Visit.day)).where(Visit.day >= after))
+
+
+def absent_cleaners(day: date) -> list[Cleaner]:
+    query = select(Cleaner).join(Absence).where(Absence.day == day).order_by(Cleaner.name)
+    return list(db.session.scalars(query))
+
+
+def events_for_day(day: date) -> list[VisitEvent]:
+    """Log entries about the day's visits, newest first."""
+    query = (
+        select(VisitEvent)
+        .join(Visit)
+        .where(Visit.day == day)
+        .options(
+            selectinload(VisitEvent.visit).selectinload(Visit.customer),
+            selectinload(VisitEvent.from_cleaner),
+            selectinload(VisitEvent.to_cleaner),
+        )
+        .order_by(VisitEvent.happened_at.desc(), VisitEvent.id.desc())
+    )
+    return list(db.session.scalars(query))
