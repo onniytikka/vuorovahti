@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ day_label }} · Vuorovahti{% endblock %}
+{% block content %}
+<nav class="daynav" aria-label="Päivän valinta">
+  <a class="btn" href="{{ url_for('web.day_view', date=previous_day.isoformat()) }}">‹ Edellinen</a>
+  <h1>{{ day_label | capitalize }}</h1>
+  <a class="btn" href="{{ url_for('web.day_view', date=next_day.isoformat()) }}">Seuraava ›</a>
+</nav>
+
+{% if visit_count == 0 %}
+  <section class="empty">
+    <p>Tälle päivälle ei ole käyntejä.</p>
+    {% if next_with_visits %}
+      <p><a href="{{ url_for('web.day_view', date=next_with_visits.isoformat()) }}">Siirry seuraavaan päivään, jolla on käyntejä</a></p>
+    {% endif %}
+  </section>
+{% else %}
+  <p class="summary">{{ visit_count }} käyntiä · {{ by_cleaner | length }} siivoojaa töissä</p>
+
+  {% if unassigned %}
+  <section class="alert" aria-labelledby="unassigned-title">
+    <h2 id="unassigned-title">Ilman tekijää ({{ unassigned | length }})</h2>
+    <table>
+      <thead><tr><th>Aika</th><th>Asiakas</th><th>Alue</th><th>Palvelu</th><th>Tila</th></tr></thead>
+      <tbody>
+      {% for visit in unassigned %}
+        <tr>
+          <td class="time">{{ visit.start.strftime('%H:%M') }}–{{ visit.end.strftime('%H:%M') }}</td>
+          <td>{{ visit.customer.name }}</td>
+          <td>{{ visit.customer.address }}</td>
+          <td>{{ visit.service }}</td>
+          <td><span class="badge badge-{{ visit.status }}">{{ visit.status_label }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  <div class="cleaners">
+  {% for cleaner, visits in by_cleaner %}
+    <section class="card" aria-labelledby="cleaner-{{ cleaner.id }}">
+      <header class="card-head">
+        <h2 id="cleaner-{{ cleaner.id }}">{{ cleaner.name }}</h2>
+        <span class="muted">{{ cleaner.area }} · {{ (visits | sum(attribute='duration_min') / 60) | round(1) }} h</span>
+      </header>
+      <table>
+        <thead><tr><th>Aika</th><th>Asiakas</th><th>Osoite</th><th>Palvelu</th><th>Tila</th></tr></thead>
+        <tbody>
+        {% for visit in visits %}
+          <tr>
+            <td class="time">{{ visit.start.strftime('%H:%M') }}–{{ visit.end.strftime('%H:%M') }}</td>
+            <td>{{ visit.customer.name }}{% if visit.customer.notes %}<div class="note">{{ visit.customer.notes }}</div>{% endif %}</td>
+            <td>{{ visit.customer.address }}</td>
+            <td>{{ visit.service }}</td>
+            <td><span class="badge badge-{{ visit.status }}">{{ visit.status_label }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

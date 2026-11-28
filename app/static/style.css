@@ -1,0 +1,53 @@
+/* Plain, readable styles for the demo. No framework: one small file. */
+:root {
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --ink: #1b2420;
+  --muted: #5b6862;
+  --line: #d6ddd9;
+  --accent: #1f6a52;
+  --warn: #9a5600;
+  --warn-soft: #f8e7cf;
+  --bad: #a8322b;
+  --bad-soft: #f6dedb;
+  --ok-soft: #dcebe3;
+  --info-soft: #dfe7f6;
+  --info: #2a55a6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+.top { background: var(--accent); color: #fff; padding: 12px 0; }
+.top .wrap { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.brand { color: #fff; font-weight: 700; font-size: 20px; text-decoration: none; }
+.tagline { opacity: 0.85; font-size: 14px; }
+main.wrap { padding-top: 20px; padding-bottom: 32px; }
+h1 { font-size: 22px; margin: 0; text-align: center; }
+h2 { font-size: 17px; margin: 0; }
+.daynav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+@media (max-width: 560px) { h1 { font-size: 17px; } .daynav .btn { padding: 6px 8px; } }
+.btn { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font: inherit; cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.summary, .muted { color: var(--muted); }
+.summary { margin: 8px 0 16px; }
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 16px 20px; margin-top: 16px; }
+.alert { background: var(--warn-soft); border: 1px solid #e6c48f; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+.alert h2 { color: var(--warn); margin-bottom: 8px; }
+.cleaners { display: grid; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow-x: auto; }
+.card-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+/* Fixed layout keeps the columns aligned from card to card; narrow screens scroll the card. */
+table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+th:nth-child(1) { width: 15%; } th:nth-child(2) { width: 25%; } th:nth-child(3) { width: 28%; }
+th:nth-child(4) { width: 17%; } th:nth-child(5) { width: 15%; }
+th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding: 4px 8px 4px 0; }
+td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.note { color: var(--muted); font-size: 13px; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--ok-soft); color: var(--accent); }
+.badge-uncovered { background: var(--warn-soft); color: var(--warn); }
+.badge-reassigned { background: var(--info-soft); color: var(--info); }
+.badge-needs_call { background: var(--bad-soft); color: var(--bad); }
+.flash { padding: 8px 12px; border-radius: 8px; background: var(--ok-soft); }
+.flash-error { background: var(--bad-soft); }
+.foot { color: var(--muted); font-size: 13px; padding-bottom: 24px; }
