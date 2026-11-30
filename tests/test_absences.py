@@ -13,6 +13,8 @@ def make_schedule():
     """Aino has two visits on MONDAY and one on Tuesday; Mikko has one on MONDAY."""
     aino = Cleaner(name="Aino Korhonen", area="Espoo", weekly_hours_max=30)
     mikko = Cleaner(name="Mikko Virtanen", area="Espoo", weekly_hours_max=37)
+    # Free all day, so the freed visits have a substitute and stay "uncovered".
+    liisa = Cleaner(name="Liisa Laine", area="Espoo", weekly_hours_max=37)
     customer = Customer(name="Perhe Testinen", area="Espoo", address="Esimerkkitie 1, Tapiola")
     visits = [
         Visit(customer=customer, cleaner=aino, day=MONDAY, start=time(8), duration_min=120,
@@ -24,7 +26,7 @@ def make_schedule():
         Visit(customer=customer, cleaner=mikko, day=MONDAY, start=time(8), duration_min=120,
               service="Ylläpitosiivous"),
     ]  # fmt: skip
-    db.session.add_all([aino, mikko, customer, *visits])
+    db.session.add_all([aino, mikko, liisa, customer, *visits])
     db.session.commit()
     return aino, mikko, visits
 

@@ -71,8 +71,10 @@ _Täydennä: mitä testit kattavat ja mitä testasin käsin._
       tilaan "Ilman tekijää", ja muutos kirjataan tapahtumalokiin
 - [x] Sijaisehdotukset perusteluineen: tuttu siivooja ensin, sama alue, vapaa matka-ajat ja
       ±30 min huomioiden, viikkotunnit eivät ylity, avainten saatavuus
-- [ ] Siirto yhdellä klikkauksella: käynti sijaiselle, tapahtuma lokiin, valmis viesti asiakkaalle
-- [ ] Poikkeus: ei sopivaa sijaista tai avain poissa olevalla → "Soita asiakkaalle" ja seuraava
+- [x] Siirto yhdellä klikkauksella: käynti sijaiselle, tapahtuma lokiin, valmis viesti asiakkaalle
+- [x] Viestien lähetys ja peruminen: "Lähetä viestit ja vahvista" tekee siirroista lopullisia
+      (lähetys simuloitu), "Peru sairastuminen" palauttaa käynnit, joista ei ole vielä viestitty
+- [x] Poikkeus: ei sopivaa sijaista tai avain poissa olevalla → "Soita asiakkaalle" ja seuraava
       vapaa aika tutulla siivoojalla
 - [ ] Päivän eurot: vaarassa oleva ja pelastettu liikevaihto sekä lisäajo
 - [ ] Jatkuvuusvahti: jos asiakkaalla kävi viimeksi vieras sijainen, vain tuttu siivooja tai soitto

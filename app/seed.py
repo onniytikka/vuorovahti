@@ -9,6 +9,7 @@ from datetime import date, datetime, time, timedelta
 
 from app.extensions import db
 from app.models import Cleaner, Customer, KeyAccess, Visit, VisitStatus
+from app.services.times import working_days
 
 DISTRICTS = {
     "Espoo": ["Tapiola", "Leppävaara", "Matinkylä"],
@@ -92,16 +93,6 @@ DEMO_DAY = {
     "Jussi Mäkelä": [(time(8, 0), 0)],
 }
 DEMO_SERVICE = ("Ylläpitosiivous", 120)
-
-
-def working_days(start: date, count: int) -> list[date]:
-    """The next `count` weekdays starting from `start` (Saturdays and Sundays skipped)."""
-    days, day = [], start
-    while len(days) < count:
-        if day.weekday() < 5:
-            days.append(day)
-        day += timedelta(days=1)
-    return days
 
 
 def build_demo_data(

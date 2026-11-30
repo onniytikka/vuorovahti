@@ -16,7 +16,17 @@
   </section>
 {% else %}
   <p class="summary">{{ visit_count }} käyntiä · {{ by_cleaner | length }} siivoojaa töissä
-    {%- if absent %} · Poissa: {{ absent | map(attribute='name') | join(', ') }}{% endif %}</p>
+    {%- if absent %} · Poissa:
+      {% for cleaner in absent %}
+        {{ cleaner.name }}
+        <form method="post" action="{{ url_for('web.cancel_absence_route') }}" class="inline-form"
+              onsubmit="return confirm('Perutaanko sairastuminen: {{ cleaner.name }}? Käynnit, joista viestiä ei ole lähetetty, palaavat hänelle.')">
+          <input type="hidden" name="cleaner_id" value="{{ cleaner.id }}">
+          <input type="hidden" name="date" value="{{ day.isoformat() }}">
+          <button class="btn btn-small" type="submit">Peru sairastuminen</button>
+        </form>{% if not loop.last %},{% endif %}
+      {% endfor %}
+    {%- endif %}</p>
 
   {% if unassigned %}
   <section class="alert" aria-labelledby="unassigned-title">
@@ -41,7 +51,11 @@
             {% for option in options %}
               <li><strong>{{ option.cleaner.name }}</strong>
                 <span class="time">{{ option.start.strftime('%H:%M') }}</span>
-                <span class="muted">· {{ option.reasons | join(' · ') }}</span></li>
+                <span class="muted">· {{ option.reasons | join(' · ') }}</span>
+                <form method="post" action="{{ url_for('web.reassign_visit', visit_id=visit.id) }}" class="inline-form">
+                  <input type="hidden" name="cleaner_id" value="{{ option.cleaner.id }}">
+                  <button class="btn btn-small" type="submit">Siirrä</button>
+                </form></li>
             {% endfor %}
             </ol>
           {% else %}
@@ -49,10 +63,54 @@
           {% endif %}
           </td>
         </tr>
+        {% elif visit.status == 'needs_call' and visit.id in calls %}
+        {% set call = calls[visit.id] %}
+        <tr class="suggestions">
+          <td colspan="5">
+            <p class="call"><strong>{{ call.reason }}.</strong>
+            {% if call.slot %}
+              Seuraava vapaa aika tutulla: {{ short_date(call.slot.day) }} klo {{ finnish_time(call.slot.start) }} · {{ call.slot.cleaner.name }}
+            {% else %}
+              Ei vapaata aikaa tutulla siivoojalla 10 arkipäivän sisällä.
+            {% endif %}</p>
+          </td>
+        </tr>
         {% endif %}
       {% endfor %}
       </tbody>
     </table>
+  </section>
+  {% endif %}
+
+  {% if reassigned %}
+  <section class="handled" aria-labelledby="handled-title">
+    {% set unsent = reassigned | selectattr('message_sent_at', 'none') | list %}
+    <header class="card-head">
+      <h2 id="handled-title">Sijainen sovittu ({{ reassigned | length }})</h2>
+      {% if unsent %}
+      <form method="post" action="{{ url_for('web.send_messages_route') }}" class="inline">
+        <input type="hidden" name="date" value="{{ day.isoformat() }}">
+        <button class="btn btn-primary" type="submit">Lähetä viestit ja vahvista ({{ unsent | length }})</button>
+      </form>
+      {% endif %}
+    </header>
+    {% for visit in reassigned %}
+      <article class="handled-item" id="message-{{ visit.id }}">
+        <p><span class="time">{{ visit.start.strftime('%H:%M') }}–{{ visit.end.strftime('%H:%M') }}</span>
+          <strong>{{ visit.customer.name }}</strong> → {{ visit.cleaner.name }}
+          {% if visit.message_sent_at %}<span class="badge">Lähetetty klo {{ clock(visit.message_sent_at) }}</span>
+          {% else %}<span class="muted">· luonnos, ei vielä lähetetty</span>{% endif %}</p>
+        {% if visit.id in messages %}
+          {% if visit.message_sent_at %}
+          <details><summary>Lähetetty viesti</summary>
+            <pre class="sent-message">{{ messages[visit.id] }}</pre></details>
+          {% else %}
+          <label for="message-text-{{ visit.id }}">Viesti asiakkaalle</label>
+          <textarea id="message-text-{{ visit.id }}" readonly rows="8">{{ messages[visit.id] }}</textarea>
+          {% endif %}
+        {% endif %}
+      </article>
+    {% endfor %}
   </section>
   {% endif %}
 

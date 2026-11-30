@@ -6,8 +6,10 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from sqlalchemy import text
 
 from app.extensions import db
-from app.models import Cleaner
-from app.services.absences import mark_absent
+from app.models import Cleaner, Visit, VisitStatus
+from app.services.absences import cancel_absence, mark_absent
+from app.services.calls import calls_for_day
+from app.services.reassign import messages_for_day, reassign, send_messages
 from app.services.schedule import (
     absent_cleaners,
     events_for_day,
@@ -17,7 +19,13 @@ from app.services.schedule import (
     visits_for_day,
 )
 from app.services.substitutes import substitutes_for_day
-from app.services.times import finnish_date, helsinki_clock, helsinki_today
+from app.services.times import (
+    finnish_date,
+    finnish_time,
+    helsinki_clock,
+    helsinki_today,
+    short_date,
+)
 
 web = Blueprint("web", __name__)
 
@@ -39,6 +47,7 @@ def day_view():
     """The supervisor's view of one day (?date=YYYY-MM-DD, default today in Helsinki)."""
     day = parse_day(request.args.get("date"))
     visits = visits_for_day(day)
+    events = events_for_day(day)
     return render_template(
         "day.html",
         day=day,
@@ -48,11 +57,16 @@ def day_view():
         by_cleaner=group_by_cleaner(visits),
         unassigned=unassigned(visits),
         suggestions=substitutes_for_day(day, visits),
+        reassigned=[visit for visit in visits if visit.status == VisitStatus.REASSIGNED],
+        messages=messages_for_day(visits, events),
+        calls=calls_for_day(visits),
         visit_count=len(visits),
         next_with_visits=None if visits else next_day_with_visits(day),
         absent=absent_cleaners(day),
-        events=events_for_day(day),
+        events=events,
         clock=helsinki_clock,
+        short_date=short_date,
+        finnish_time=finnish_time,
     )
 
 
@@ -69,8 +83,68 @@ def record_absence():
         flash(f"{cleaner.name} on jo merkitty poissaolevaksi tälle päivälle.", "error")
     else:
         visits = "käynti" if len(uncovered) == 1 else "käyntiä"
-        flash(f"{cleaner.name} merkitty poissaolevaksi, {len(uncovered)} {visits} ilman tekijää.")
+        message = f"{cleaner.name} merkitty poissaolevaksi, {len(uncovered)} {visits} "
+        message += "ilman tekijää."
+        calls = sum(1 for visit in uncovered if visit.status == VisitStatus.NEEDS_CALL)
+        if calls:
+            message += f" {calls} vaatii soiton asiakkaalle."
+        flash(message)
     return redirect(url_for("web.day_view", date=day.isoformat()))
+
+
+@web.post("/absences/cancel")
+def cancel_absence_route():
+    """The supervisor undoes a sick marking (e.g. pressed by mistake, or the cleaner is well)."""
+    day = parse_day(request.form.get("date"))
+    cleaner_id = request.form.get("cleaner_id", type=int)
+    if cleaner_id is None:
+        abort(400, description="Siivooja puuttuu.")
+    cleaner = db.get_or_404(Cleaner, cleaner_id)
+    result = cancel_absence(cleaner, day)
+    if result is None:
+        flash(f"{cleaner.name} ei ole merkitty poissaolevaksi tälle päivälle.", "error")
+    else:
+        returned, kept = result
+        visits = "käynti" if len(returned) == 1 else "käyntiä"
+        message = f"{cleaner.name} palasi töihin, {len(returned)} {visits} palautettu."
+        if kept:
+            message += f" {len(kept)} jäi sijaiselle, koska viesti on jo lähetetty."
+        flash(message)
+    return redirect(url_for("web.day_view", date=day.isoformat()))
+
+
+@web.post("/messages/send")
+def send_messages_route():
+    """The supervisor confirms the day's reassignments; the customer messages go out."""
+    day = parse_day(request.form.get("date"))
+    sent = send_messages(day)
+    if not sent:
+        flash("Ei lähetettäviä viestejä.", "error")
+    else:
+        messages = "viesti" if len(sent) == 1 else "viestiä"
+        flash(f"{len(sent)} {messages} lähetetty asiakkaille (simuloitu). Siirrot ovat lopullisia.")
+    return redirect(url_for("web.day_view", date=day.isoformat()))
+
+
+@web.post("/visits/<int:visit_id>/reassign")
+def reassign_visit(visit_id: int):
+    """The supervisor picks a suggested substitute for an uncovered visit (day view)."""
+    visit = db.get_or_404(Visit, visit_id)
+    cleaner_id = request.form.get("cleaner_id", type=int)
+    if cleaner_id is None:
+        abort(400, description="Siivooja puuttuu.")
+    cleaner = db.get_or_404(Cleaner, cleaner_id)
+    if reassign(visit, cleaner) is None:
+        flash(
+            "Siirto ei onnistunut: käynti on jo hoidettu tai siivooja ei enää sovi. "
+            "Valitse uudelleen.",
+            "error",
+        )
+        return redirect(url_for("web.day_view", date=visit.day.isoformat()))
+    flash(f"Käynti siirretty: {visit.customer.name} → {cleaner.name}. Viesti asiakkaalle alla.")
+    return redirect(
+        url_for("web.day_view", date=visit.day.isoformat(), _anchor=f"message-{visit.id}")
+    )
 
 
 def parse_day(raw: str | None) -> date:

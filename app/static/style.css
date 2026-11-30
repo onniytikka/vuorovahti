@@ -60,3 +60,14 @@ td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: 
 .suggestions td { padding-top: 0; }
 .suggestions ol { margin: 0 0 8px; padding-left: 20px; }
 .suggestions li { padding: 2px 0; }
+.inline-form { display: inline; margin-left: 6px; }
+.handled { background: var(--info-soft); border: 1px solid #b9c8e6; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+.handled h2 { color: var(--info); margin-bottom: 8px; }
+.handled-item { border-top: 1px solid #b9c8e6; padding: 8px 0; }
+.handled-item p { margin: 0 0 6px; }
+.handled-item label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.handled-item textarea { width: 100%; font: inherit; font-size: 14px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); resize: vertical; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn-primary:hover { background: #18573f; border-color: #18573f; }
+.sent-message { white-space: pre-wrap; font: inherit; font-size: 14px; margin: 6px 0 0; padding: 8px; background: var(--surface); border-radius: 8px; }
+.call { margin: 0 0 8px; color: var(--bad); }

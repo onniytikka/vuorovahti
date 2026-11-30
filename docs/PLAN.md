@@ -14,6 +14,7 @@ Wed 18:00. One commit per item.
 | When | Item | Notes |
 | --- | --- | --- |
 | Mon | 3. Reassign + customer message | No coach mode (time). Afterwards `/explain`, `/quiz`. |
+| Mon | 3b. Send messages + cancel absence | Came from Onni's UI test. Same commit rhythm. |
 | Tue morning | 4. `needs_call` + next free slot | No coach mode. Key with the absent cleaner and "nobody fits" both end here. |
 | Tue afternoon | 5. Euro panel | Treat as Must: it is the headline number of the demo. |
 | Tue evening | 6. Continuity guard | Small rule, so coach mode: Onni writes the filter. |
@@ -50,6 +51,10 @@ Packaging checklist:
 2. Done. Must: rank substitutes for an uncovered visit (rules below), each with Finnish reasons.
    Onni writes the ranking himself: `/next-step coach`.
 3. Must: reassign in one click → `reassigned`, logged, ready message for the customer (template).
+3b. Must: "Lähetä viestit ja vahvista" sends the day's unsent messages (simulated) and makes
+    those moves final. "Peru sairastuminen" removes the absence: uncovered and unsent
+    reassigned visits go back to the cleaner at the original start; sent ones stay with the
+    substitute, because the customer has already been told.
 4. Must: exception → `needs_call` with the next free slot with a familiar cleaner.
 5. Should: euro panel for the day: revenue at risk, revenue saved, extra driving.
 6. Should: continuity guard (rule below).
@@ -90,6 +95,9 @@ door code) with the suggestion and in the customer message.
 
 Next free slot for `needs_call`: the earliest weekday slot in the next 10 working days where a
 familiar cleaner is free for the visit's duration (same eligibility rules, start on the half hour).
+The search starts the day after the visit (the same day was already tried with the ±30 min
+window). If the key is with the regular cleaner, only they count: usually the sick cleaner on
+a later day. The slot is computed when the page renders, so it follows schedule changes.
 
 ## Euro model (demo assumptions; label them as such in the UI)
 
@@ -113,6 +121,7 @@ familiar cleaner is free for the visit's duration (same eligibility rules, start
 1. Day view for the demo day, summary at the top.
 2. Mark Aino Korhonen sick → her visits turn "Ilman tekijää" and the panel shows € at risk.
 3. First visit: a familiar cleaner is ranked first with reasons → assign → message appears.
+   "Lähetä viestit ja vahvista" makes it final ("Peru sairastuminen" would undo the rest).
 4. Second visit: only a non-familiar cleaner, allowed because the guard doesn't block it.
 5. Third visit: key with Aino or nobody free → "Soita asiakkaalle" with the next free slot.
 6. The panel: € saved of € at risk, calls to make, extra driving.

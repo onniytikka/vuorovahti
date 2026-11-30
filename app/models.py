@@ -8,6 +8,7 @@ is nothing to convert. Timestamps of things that happen (e.g. "reported at") wou
 from datetime import UTC, datetime, time, timedelta
 
 from app.extensions import db
+from app.services.times import finnish_time
 
 # Which cleaners already know a customer's home (and have key access). Used later when
 # choosing a replacement: a familiar face is better for the customer.
@@ -91,6 +92,9 @@ class Visit(db.Model):
     duration_min = db.Column(db.Integer, nullable=False)
     service = db.Column(db.String(40), nullable=False)
     status = db.Column(db.String(20), nullable=False, default=VisitStatus.PLANNED)
+    # When the customer was told about a substitute (simulated). After that the change is
+    # final: cancelling the absence no longer takes the visit back.
+    message_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     customer = db.relationship("Customer", back_populates="visits")
     cleaner = db.relationship("Cleaner", back_populates="visits")
@@ -128,6 +132,10 @@ class EventKind:
     """Allowed values of VisitEvent.kind."""
 
     CLEANER_ABSENT = "cleaner_absent"
+    REASSIGNED = "reassigned"
+    MESSAGE_SENT = "message_sent"
+    NEEDS_CALL = "needs_call"  # nobody can take the visit: call the customer
+    CLEANER_BACK = "cleaner_back"  # the absence was cancelled and the visit returned
 
 
 class VisitEvent(db.Model):
@@ -144,6 +152,8 @@ class VisitEvent(db.Model):
     kind = db.Column(db.String(30), nullable=False)
     from_cleaner_id = db.Column(db.ForeignKey("cleaners.id"), nullable=True)
     to_cleaner_id = db.Column(db.ForeignKey("cleaners.id"), nullable=True)
+    # The start before this change, only when the change moved it; the visit holds the new one.
+    old_start = db.Column(db.Time, nullable=True)
 
     visit = db.relationship("Visit")
     from_cleaner = db.relationship("Cleaner", foreign_keys=[from_cleaner_id])
@@ -154,4 +164,15 @@ class VisitEvent(db.Model):
         """One Finnish line for the log on the day view."""
         if self.kind == EventKind.CLEANER_ABSENT:
             return f"{self.from_cleaner.name} sairastui, käynti jäi ilman tekijää"
+        if self.kind == EventKind.REASSIGNED:
+            line = f"Sijaiseksi {self.to_cleaner.name}"
+            if self.old_start is not None:
+                line += f", alkaa {finnish_time(self.old_start)} → {finnish_time(self.visit.start)}"
+            return line
+        if self.kind == EventKind.NEEDS_CALL:
+            return "Ei sijaista: soita asiakkaalle"
+        if self.kind == EventKind.MESSAGE_SENT:
+            return "Viesti lähetetty asiakkaalle"
+        if self.kind == EventKind.CLEANER_BACK:
+            return f"{self.to_cleaner.name} palasi, käynti palautettu"
         return self.kind

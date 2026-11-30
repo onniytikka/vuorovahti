@@ -176,15 +176,23 @@ def week_bounds(day: date) -> tuple[date, date]:
     return monday, monday + timedelta(days=6)
 
 
-def substitutes_for_day(day: date, visits: list[Visit]) -> dict[int, list[Suggestion]]:
-    """Visit id -> the top suggestions, for each uncovered visit in `visits` (the day's).
+@dataclass
+class DayContext:
+    """Everything rank_substitutes() needs about one day, loaded once."""
 
-    Loads everything the rule needs in three queries, however many visits are uncovered.
-    """
-    uncovered = [v for v in visits if v.status == VisitStatus.UNCOVERED]
-    if not uncovered:
-        return {}
+    cleaners: list[Cleaner]
+    day_visits: dict[int, list[Visit]]
+    week_minutes: dict[int, int]
+    absent_ids: set[int]
 
+    def rank(self, visit: Visit) -> list[Suggestion]:
+        return rank_substitutes(
+            visit, self.cleaners, self.day_visits, self.week_minutes, self.absent_ids
+        )
+
+
+def load_day_context(day: date, visits: list[Visit]) -> DayContext:
+    """Three queries, however many visits get ranked. `visits` are the day's visits."""
     cleaners = list(db.session.scalars(select(Cleaner).order_by(Cleaner.name)))
     absent_ids = set(db.session.scalars(select(Absence.cleaner_id).where(Absence.day == day)))
     monday, sunday = week_bounds(day)
@@ -199,10 +207,13 @@ def substitutes_for_day(day: date, visits: list[Visit]) -> dict[int, list[Sugges
     for visit in visits:
         if visit.cleaner_id is not None:
             day_visits.setdefault(visit.cleaner_id, []).append(visit)
+    return DayContext(cleaners, day_visits, week_minutes, absent_ids)
 
-    return {
-        visit.id: rank_substitutes(visit, cleaners, day_visits, week_minutes, absent_ids)[
-            :SUGGESTIONS_SHOWN
-        ]
-        for visit in uncovered
-    }
+
+def substitutes_for_day(day: date, visits: list[Visit]) -> dict[int, list[Suggestion]]:
+    """Visit id -> the top suggestions, for each uncovered visit in `visits` (the day's)."""
+    uncovered = [v for v in visits if v.status == VisitStatus.UNCOVERED]
+    if not uncovered:
+        return {}
+    context = load_day_context(day, visits)
+    return {visit.id: context.rank(visit)[:SUGGESTIONS_SHOWN] for visit in uncovered}

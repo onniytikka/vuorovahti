@@ -9,6 +9,7 @@ from app.extensions import db
 from app.models import Cleaner, KeyAccess, Visit, VisitStatus
 from app.seed import PART_TIME_LATE_START, build_demo_data, working_days
 from app.services.absences import mark_absent
+from app.services.calls import next_free_slot
 from app.services.schedule import visits_for_day
 from app.services.substitutes import substitutes_for_day
 
@@ -108,15 +109,17 @@ def test_demo_day_tells_the_story_when_aino_is_sick(seeded):
         suggestions = substitutes_for_day(MONDAY, visits)
 
         uncovered = [v for v in visits if v.status == VisitStatus.UNCOVERED]
-        assert len(uncovered) == 3
-        familiar, strangers_only, key_with_aino = (suggestions[v.id] for v in uncovered)
+        needs_call = [v for v in visits if v.status == VisitStatus.NEEDS_CALL]
+        assert len(uncovered) == 2
+        familiar, strangers_only = (suggestions[v.id] for v in uncovered)
 
         assert familiar[0].cleaner.name == "Mikko Virtanen"
         assert "Käynyt täällä ennenkin" in familiar[0].reasons
         assert strangers_only
         assert all("Käynyt täällä ennenkin" not in s.reasons for s in strangers_only)
-        assert key_with_aino == []
-        assert uncovered[2].customer.key_access == KeyAccess.REGULAR_CLEANER
+        [key_with_aino] = needs_call
+        assert key_with_aino.customer.key_access == KeyAccess.REGULAR_CLEANER
+        assert next_free_slot(key_with_aino).cleaner == aino
 
 
 def test_part_timers_leave_gaps_for_substitutes():
