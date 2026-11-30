@@ -178,3 +178,13 @@ class VisitEvent(db.Model):
         if self.kind == EventKind.CLEANER_BACK:
             return f"{self.to_cleaner.name} palasi, käynti palautettu"
         return self.kind
+
+
+class DemoInfo(db.Model):
+    """One row: the day the demo story is on (the seed's first day). Evaluators may open
+    the demo days after it was seeded, so the app sends them there instead of today."""
+
+    __tablename__ = "demo_info"
+
+    id = db.Column(db.Integer, primary_key=True)
+    demo_day = db.Column(db.Date, nullable=False)

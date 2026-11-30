@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ day_label }} · Vuorovahti{% endblock %}
 {% block content %}
+{% if demo_day and day != demo_day %}
+<p class="flash demo-link">Demon tarina on päivällä {{ short_date(demo_day) }}.
+  <a href="{{ url_for('web.day_view', date=demo_day.isoformat()) }}">Avaa demopäivä ›</a></p>
+{% endif %}
 <nav class="daynav" aria-label="Päivän valinta">
   <a class="btn" href="{{ url_for('web.day_view', date=previous_day.isoformat()) }}">‹ Edellinen</a>
   <h1>{{ day_label | capitalize }}</h1>
@@ -15,6 +19,21 @@
     {% endif %}
   </section>
 {% else %}
+  {% if day == demo_day %}
+  <details class="guide" open>
+    <summary>Näin kokeilet (2 min)</summary>
+    <ol>
+      <li>Merkitse <strong>Aino Korhonen</strong> sairaaksi: hänen kolme käyntiään jäävät ilman tekijää, ja vaarassa olevat eurot näkyvät.</li>
+      <li>Klo 8.30: tuttu <strong>Mikko Virtanen</strong> on ensimmäisenä perusteluineen → <em>Siirrä</em>. Valmis viesti asiakkaalle ilmestyy.</li>
+      <li>Klo 11.30: kodin tuntee vain Aino, mutta vieras sijainen saa mennä, koska viime kerralla kävi tuttu → <em>Siirrä</em>.</li>
+      <li>Klo 14.30: ainoa avain on Ainolla → <em>Soita asiakkaalle</em>, ja seuraava vapaa aika tutulla on valmiina.</li>
+      <li><em>Lähetä viestit ja vahvista</em>, ja katso eurot: pelastettu, vaarassa, soitettavat ja lisäajo.</li>
+      <li>Lisäksi: merkitse <strong>Mikko Virtanen</strong> sairaaksi → hänen klo 14.00 asiakkaallaan kävi viimeksi vieras sijainen, joten vain tuttu kelpaa (jatkuvuusvahti).</li>
+    </ol>
+    <p class="muted">Kaikki tiedot ovat kuvitteellisia. <em>Palauta demodata</em> yläkulmassa aloittaa alusta.</p>
+  </details>
+  {% endif %}
+
   <p class="summary">{{ visit_count }} käyntiä · {{ by_cleaner | length }} siivoojaa töissä
     {%- if absent %} · Poissa:
       {% for cleaner in absent %}

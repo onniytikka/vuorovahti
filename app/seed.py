@@ -8,7 +8,7 @@ import random
 from datetime import date, datetime, time, timedelta
 
 from app.extensions import db
-from app.models import Cleaner, Customer, KeyAccess, Visit, VisitStatus
+from app.models import Cleaner, Customer, DemoInfo, KeyAccess, Visit, VisitStatus
 from app.services.times import working_days
 
 DISTRICTS = {
@@ -240,5 +240,6 @@ def reset_demo_data(start: date, days: int = 15) -> dict[str, int]:
     clear_demo_data()
     cleaners, customers, visits = build_demo_data(start, days)
     db.session.add_all(cleaners + customers + visits)
+    db.session.add(DemoInfo(demo_day=working_days(start, 1)[0]))
     db.session.commit()
     return {"cleaners": len(cleaners), "customers": len(customers), "visits": len(visits)}

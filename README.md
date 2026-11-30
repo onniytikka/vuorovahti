@@ -8,8 +8,9 @@ sopivia sijaisia ja auttaa ilmoittamaan asiakkaalle.
 
 **Demo:** _linkki lisätään julkaisun jälkeen_ · Kaikki tiedot ovat kuvitteellisia.
 
-> Tila: runko valmis (päivänäkymä, kuvitteellinen data, testit, CI). Työnkulku rakenteilla, ks.
-> [Roadmap](#roadmap).
+Etusivu avaa demopäivän, jolla on lyhyt ohje "Näin kokeilet". Ilmainen palvelin nukkuu
+käyttämättömänä, joten ensimmäinen lataus voi kestää noin minuutin. Kirjautumista ei tarvita, ja
+"Palauta demodata" -painike aloittaa tarinan alusta.
 
 ## Ongelma
 
@@ -52,7 +53,23 @@ flask --app app seed              # kuvitteellinen aikataulu alkaen tästä päi
 flask --app app run --debug       # http://127.0.0.1:5000
 ```
 
-`flask --app app seed` korvaa kaiken datan uudella kuvitteellisella aikataululla.
+`flask --app app seed` korvaa kaiken datan uudella kuvitteellisella aikataululla. Saman tekee
+selaimessa "Palauta demodata" -painike.
+
+### Julkaisu Renderiin
+
+1. Render → New → Blueprint → valitse tämä repo. `render.yaml` luo ilmaisen web-palvelun ja
+   PostgreSQL-tietokannan sekä generoi `SECRET_KEY`:n.
+2. Käynnistyessä palvelu luo taulut ja lataa demodatan, jos tietokanta on tyhjä
+   (`seed --if-empty`). Terveystarkistus: `/health`.
+
+Huomioita:
+
+- Ilmainen palvelu nukahtaa käyttämättömänä; ensimmäinen lataus kestää noin minuutin.
+- Renderin ilmainen tietokanta vanhenee 30 päivässä. Luo se tarvittaessa uudelleen.
+- `init-db` käyttää `create_all`:ia, joka ei lisää sarakkeita olemassa olevaan tauluun
+  (projektissa ei ole migraatioita). Jos malli muuttuu julkaisun jälkeen, tietokanta luodaan
+  uudelleen; demodatalle se riittää.
 
 ## Testaus
 

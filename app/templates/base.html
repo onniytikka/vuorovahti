@@ -11,6 +11,10 @@
     <div class="wrap">
       <a class="brand" href="{{ url_for('web.day_view') }}">Vuorovahti</a>
       <span class="tagline">Päivän työnjohto kotisiivoukseen</span>
+      <form method="post" action="{{ url_for('web.reset_demo') }}" class="reset"
+            onsubmit="return confirm('Palautetaanko demodata? Kaikki muutokset häviävät ja tarina alkaa alusta.')">
+        <button class="btn btn-small" type="submit">Palauta demodata</button>
+      </form>
     </div>
   </header>
   <main class="wrap">

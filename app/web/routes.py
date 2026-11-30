@@ -9,6 +9,7 @@ from app.extensions import db
 from app.models import Cleaner, Visit, VisitStatus
 from app.services.absences import cancel_absence, mark_absent
 from app.services.calls import calls_for_day
+from app.services.demo import demo_day, restart_demo
 from app.services.euros import day_euros, euro_label
 from app.services.reassign import messages_for_day, reassign, send_messages
 from app.services.schedule import (
@@ -45,7 +46,14 @@ def health():
 
 @web.get("/")
 def day_view():
-    """The supervisor's view of one day (?date=YYYY-MM-DD, default today in Helsinki)."""
+    """The supervisor's view of one day (?date=YYYY-MM-DD).
+
+    Without a date this demo opens the day its story is on; a real deployment would show
+    today. Evaluators may come days after the data was seeded.
+    """
+    story_day = demo_day()
+    if request.args.get("date") is None and story_day is not None:
+        return redirect(url_for("web.day_view", date=story_day.isoformat()))
     day = parse_day(request.args.get("date"))
     visits = visits_for_day(day)
     events = events_for_day(day)
@@ -69,6 +77,7 @@ def day_view():
         next_with_visits=None if visits else next_day_with_visits(day),
         absent=absent_cleaners(day),
         events=events,
+        demo_day=story_day,
         clock=helsinki_clock,
         short_date=short_date,
         finnish_time=finnish_time,
@@ -150,6 +159,14 @@ def reassign_visit(visit_id: int):
     return redirect(
         url_for("web.day_view", date=visit.day.isoformat(), _anchor=f"message-{visit.id}")
     )
+
+
+@web.post("/demo/reset")
+def reset_demo():
+    """Anyone trying the public demo can start the story over from today."""
+    day = restart_demo(helsinki_today())
+    flash("Demodata palautettu: tarina alkaa alusta tältä päivältä.")
+    return redirect(url_for("web.day_view", date=day.isoformat()))
 
 
 def parse_day(raw: str | None) -> date:
