@@ -86,7 +86,7 @@ Key access (`Customer.key_access`): `key_box`, `customer_opens`, `office` → no
 
 Continuity guard: if the customer's previous visit was done by someone outside
 `familiar_cleaners`, only familiar cleaners are eligible this time. If none is free → `needs_call`
-with the reason "Viimeksi kävi vieras sijainen, soita asiakkaalle".
+with the reason "Viimeksi kävi vieras sijainen, tuttu ei ole vapaana".
 
 Ranking of the eligible: knows the home first, then same area, then fewest hours already that
 week. Every suggestion carries its reasons in Finnish, e.g. "Käynyt täällä ennenkin", "Sama

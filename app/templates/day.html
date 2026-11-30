@@ -58,6 +58,9 @@
         <tr class="suggestions">
           <td colspan="5">
           {% set options = suggestions.get(visit.id, []) %}
+          {% if visit.customer_id in guarded %}
+            <p class="muted">Viimeksi kävi vieras sijainen: vain tutut siivoojat.</p>
+          {% endif %}
           {% if options %}
             <ol>
             {% for option in options %}

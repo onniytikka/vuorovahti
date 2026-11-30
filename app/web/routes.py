@@ -19,7 +19,7 @@ from app.services.schedule import (
     unassigned,
     visits_for_day,
 )
-from app.services.substitutes import substitutes_for_day
+from app.services.substitutes import familiar_only_customers, substitutes_for_day
 from app.services.times import (
     finnish_date,
     finnish_time,
@@ -49,6 +49,7 @@ def day_view():
     day = parse_day(request.args.get("date"))
     visits = visits_for_day(day)
     events = events_for_day(day)
+    guarded = familiar_only_customers(day, visits)
     return render_template(
         "day.html",
         day=day,
@@ -57,10 +58,11 @@ def day_view():
         next_day=day + timedelta(days=1),
         by_cleaner=group_by_cleaner(visits),
         unassigned=unassigned(visits),
-        suggestions=substitutes_for_day(day, visits),
+        suggestions=substitutes_for_day(day, visits, guarded),
         reassigned=[visit for visit in visits if visit.status == VisitStatus.REASSIGNED],
         messages=messages_for_day(visits, events),
-        calls=calls_for_day(visits),
+        calls=calls_for_day(visits, guarded),
+        guarded=guarded,
         money=day_euros(visits, events),
         euro_label=euro_label,
         visit_count=len(visits),

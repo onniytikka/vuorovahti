@@ -94,6 +94,16 @@ DEMO_DAY = {
 }
 DEMO_SERVICE = ("Ylläpitosiivous", 120)
 
+# A week before the demo day, so the continuity guard has history to read. When Mikko is
+# marked sick, his 14:00 customer (only Mikko knows them) had a stranger last time, so
+# only a familiar cleaner may go: nobody is free -> call. Aino's 11:30 customer had Aino
+# herself, so the guard lets a stranger substitute in Aino's story.
+# Each entry: (regular cleaner, index into their own customers, start, done by).
+PAST_VISITS = [
+    ("Mikko Virtanen", 1, time(14, 0), "Elina Laine"),
+    ("Aino Korhonen", 1, time(11, 30), "Aino Korhonen"),
+]
+
 
 def build_demo_data(
     start: date, days: int = 15, seed: int = 42
@@ -127,7 +137,7 @@ def build_demo_data(
         regulars[index] = own
     set_up_demo_customers(cleaners, regulars)
 
-    visits: list[Visit] = []
+    visits: list[Visit] = past_visits(cleaners, regulars, working_days(start, 1)[0])
     rotation = {index: 0 for index in range(len(cleaners))}
     for day_index, day in enumerate(working_days(start, days)):
         for index, cleaner in enumerate(cleaners):
@@ -173,6 +183,31 @@ def set_up_demo_customers(cleaners: list[Cleaner], regulars: dict[int, list[Cust
     second.key_access = KeyAccess.CUSTOMER_OPENS
     third.familiar_cleaners[:] = [aino]
     third.key_access = KeyAccess.REGULAR_CLEANER
+    # Mikko's demo day: strangers may take 11:30; the guard covers 14:00 (PAST_VISITS).
+    mikkos_first, mikkos_second = regulars[cleaners.index(mikko)][:2]
+    mikkos_first.key_access = KeyAccess.KEY_BOX
+    mikkos_second.familiar_cleaners[:] = [mikko]
+    mikkos_second.key_access = KeyAccess.KEY_BOX
+
+
+def past_visits(
+    cleaners: list[Cleaner], regulars: dict[int, list[Customer]], demo_day: date
+) -> list[Visit]:
+    """The PAST_VISITS, a week before the demo day."""
+    by_name = {cleaner.name: cleaner for cleaner in cleaners}
+    service, minutes = DEMO_SERVICE
+    return [
+        Visit(
+            customer=regulars[cleaners.index(by_name[regular])][customer_index],
+            cleaner=by_name[done_by],
+            day=demo_day - timedelta(days=7),
+            start=start,
+            duration_min=minutes,
+            service=service,
+            status=VisitStatus.PLANNED,
+        )
+        for regular, customer_index, start, done_by in PAST_VISITS
+    ]
 
 
 def demo_day_visits(cleaner: Cleaner, own: list[Customer], day: date) -> list[Visit]:

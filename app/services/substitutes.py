@@ -4,9 +4,10 @@ from dataclasses import dataclass, field
 from datetime import date, time, timedelta
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from app.extensions import db
-from app.models import Absence, Cleaner, KeyAccess, Visit, VisitStatus
+from app.models import Absence, Cleaner, Customer, KeyAccess, Visit, VisitStatus
 
 WORK_START = time(8, 0)
 WORK_END = time(17, 0)
@@ -125,6 +126,7 @@ def rank_substitutes(
     day_visits: dict[int, list[Visit]],
     week_minutes: dict[int, int],
     absent_ids: set[int],
+    familiar_only: bool = False,
 ) -> list[Suggestion]:
     """Everyone who could take `visit`, best first, each with Finnish reasons.
 
@@ -136,7 +138,8 @@ def rank_substitutes(
     Nobody is eligible if the customer's key is with the regular cleaner
     (KeyAccess.REGULAR_CLEANER). Otherwise a cleaner is eligible if they are active, not
     absent, find_start() finds a start for them, and the visit keeps them within
-    weekly_hours_max (exactly at the limit is allowed).
+    weekly_hours_max (exactly at the limit is allowed). With `familiar_only` (the
+    continuity guard, see needs_familiar()), only cleaners who know the home are eligible.
 
     Order: knows the home first (in visit.customer.familiar_cleaners), whatever else is
     true; then same area as the customer; then fewest minutes that week; then name, so the
@@ -157,6 +160,9 @@ def rank_substitutes(
     for cleaner in cleaners:
         if not cleaner.active or cleaner.id in absent_ids:
             continue
+        knows_home = cleaner in home.familiar_cleaners
+        if familiar_only and not knows_home:
+            continue
         booked = week_minutes.get(cleaner.id, 0)
         if booked + visit.duration_min > cleaner.weekly_hours_max * 60:
             continue
@@ -164,7 +170,6 @@ def rank_substitutes(
         if start is None:
             continue
 
-        knows_home = cleaner in home.familiar_cleaners
         same_area = cleaner.area == home.area
         moved = minute_of_day(start) - minute_of_day(visit.start)
         reasons = []
@@ -188,6 +193,49 @@ def rank_substitutes(
     return [suggestion for _, suggestion in ranked]
 
 
+def needs_familiar(customer: Customer, previous: Visit | None) -> bool:
+    """The continuity guard: True if only familiar cleaners may take the customer's visit.
+
+    It applies when the customer's previous visit was done by a cleaner who is not in
+    customer.familiar_cleaners. No previous visit, or one nobody was assigned to, means
+    the guard doesn't apply.
+    """
+    if previous is None or previous.cleaner is None:
+        return False
+    return previous.cleaner not in customer.familiar_cleaners
+
+
+def previous_visits(day: date, customer_ids: set[int]) -> dict[int, Visit]:
+    """Customer id -> their latest visit before `day` that had a cleaner. One query."""
+    if not customer_ids:
+        return {}
+    query = (
+        select(Visit)
+        .where(
+            Visit.customer_id.in_(customer_ids),
+            Visit.day < day,
+            Visit.cleaner_id.is_not(None),
+        )
+        .options(selectinload(Visit.cleaner))
+        .order_by(Visit.day.desc(), Visit.start.desc())
+    )
+    latest: dict[int, Visit] = {}
+    for visit in db.session.scalars(query):
+        latest.setdefault(visit.customer_id, visit)  # newest first: the first one wins
+    return latest
+
+
+def familiar_only_customers(day: date, visits: list[Visit]) -> set[int]:
+    """Ids of the customers of `day`'s unassigned visits that the continuity guard covers."""
+    unassigned = [visit for visit in visits if visit.cleaner_id is None]
+    previous = previous_visits(day, {visit.customer_id for visit in unassigned})
+    return {
+        visit.customer_id
+        for visit in unassigned
+        if needs_familiar(visit.customer, previous.get(visit.customer_id))
+    }
+
+
 def week_bounds(day: date) -> tuple[date, date]:
     """Monday and Sunday of the week `day` is in."""
     monday = day - timedelta(days=day.weekday())
@@ -202,15 +250,27 @@ class DayContext:
     day_visits: dict[int, list[Visit]]
     week_minutes: dict[int, int]
     absent_ids: set[int]
+    familiar_only: set[int]  # customer ids under the continuity guard
 
     def rank(self, visit: Visit) -> list[Suggestion]:
         return rank_substitutes(
-            visit, self.cleaners, self.day_visits, self.week_minutes, self.absent_ids
+            visit,
+            self.cleaners,
+            self.day_visits,
+            self.week_minutes,
+            self.absent_ids,
+            familiar_only=visit.customer_id in self.familiar_only,
         )
 
 
-def load_day_context(day: date, visits: list[Visit]) -> DayContext:
-    """Three queries, however many visits get ranked. `visits` are the day's visits."""
+def load_day_context(
+    day: date, visits: list[Visit], familiar_only: set[int] | None = None
+) -> DayContext:
+    """Four queries, however many visits get ranked. `visits` are the day's visits.
+
+    `familiar_only`: the guarded customer ids, if the caller already has them (saves the
+    history query); otherwise they are loaded here.
+    """
     cleaners = list(db.session.scalars(select(Cleaner).order_by(Cleaner.name)))
     absent_ids = set(db.session.scalars(select(Absence.cleaner_id).where(Absence.day == day)))
     monday, sunday = week_bounds(day)
@@ -225,13 +285,20 @@ def load_day_context(day: date, visits: list[Visit]) -> DayContext:
     for visit in visits:
         if visit.cleaner_id is not None:
             day_visits.setdefault(visit.cleaner_id, []).append(visit)
-    return DayContext(cleaners, day_visits, week_minutes, absent_ids)
+    if familiar_only is None:
+        familiar_only = familiar_only_customers(day, visits)
+    return DayContext(cleaners, day_visits, week_minutes, absent_ids, familiar_only)
 
 
-def substitutes_for_day(day: date, visits: list[Visit]) -> dict[int, list[Suggestion]]:
-    """Visit id -> the top suggestions, for each uncovered visit in `visits` (the day's)."""
+def substitutes_for_day(
+    day: date, visits: list[Visit], familiar_only: set[int] | None = None
+) -> dict[int, list[Suggestion]]:
+    """Visit id -> the top suggestions, for each uncovered visit in `visits` (the day's).
+
+    `familiar_only` as in load_day_context().
+    """
     uncovered = [v for v in visits if v.status == VisitStatus.UNCOVERED]
     if not uncovered:
         return {}
-    context = load_day_context(day, visits)
+    context = load_day_context(day, visits, familiar_only)
     return {visit.id: context.rank(visit)[:SUGGESTIONS_SHOWN] for visit in uncovered}

@@ -77,7 +77,7 @@ _Täydennä: mitä testit kattavat ja mitä testasin käsin._
 - [x] Poikkeus: ei sopivaa sijaista tai avain poissa olevalla → "Soita asiakkaalle" ja seuraava
       vapaa aika tutulla siivoojalla
 - [x] Päivän eurot: vaarassa oleva ja pelastettu liikevaihto sekä lisäajo
-- [ ] Jatkuvuusvahti: jos asiakkaalla kävi viimeksi vieras sijainen, vain tuttu siivooja tai soitto
+- [x] Jatkuvuusvahti: jos asiakkaalla kävi viimeksi vieras sijainen, vain tuttu siivooja tai soitto
 - [ ] Julkaisu Renderiin ja "Palauta demodata" -painike
 - [ ] Varmuusverkko: asiakkaat, joilla on vain yksi tuttu siivooja, ja ehdotettu varahenkilö
 - [ ] Kuvaus: tärkeimmät valinnat, testaus ja keskeneräiset asiat

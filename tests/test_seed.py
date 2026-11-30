@@ -62,8 +62,10 @@ def test_weekly_hours_stay_within_each_cleaners_limit():
 def test_regular_cleaner_knows_the_customer():
     _, _, visits = build_demo_data(MONDAY, days=5)
 
+    # From MONDAY on; PAST_VISITS before it include a stranger on purpose (continuity guard).
     for visit in visits:
-        assert visit.cleaner in visit.customer.familiar_cleaners
+        if visit.day >= MONDAY:
+            assert visit.cleaner in visit.customer.familiar_cleaners
 
 
 def test_seed_command_resets_and_if_empty_keeps_existing_data():
@@ -120,6 +122,16 @@ def test_demo_day_tells_the_story_when_aino_is_sick(seeded):
         [key_with_aino] = needs_call
         assert key_with_aino.customer.key_access == KeyAccess.REGULAR_CLEANER
         assert next_free_slot(key_with_aino).cleaner == aino
+
+
+def test_seed_has_a_stranger_visit_before_the_demo_day():
+    """The continuity guard needs history: some customer's last visit was by a stranger."""
+    _, _, visits = build_demo_data(MONDAY, days=5)
+
+    past = [v for v in visits if v.day < MONDAY]
+
+    assert any(v.cleaner not in v.customer.familiar_cleaners for v in past)
+    assert any(v.cleaner in v.customer.familiar_cleaners for v in past)
 
 
 def test_part_timers_leave_gaps_for_substitutes():

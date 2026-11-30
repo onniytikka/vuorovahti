@@ -63,6 +63,16 @@ def test_key_with_the_sick_cleaner_means_a_call_at_once(app):
         assert event.summary == "Ei sijaista: soita asiakkaalle"
 
 
+def test_key_reason_wins_over_the_guard():
+    """Even a familiar cleaner can't get in, so the key is the reason to give."""
+    home = Customer(name="Perhe Testinen", area="Espoo", address="Esimerkkitie 1",
+                    key_access=KeyAccess.REGULAR_CLEANER)  # fmt: skip
+    visit = Visit(customer=home, day=MONDAY, start=time(10), duration_min=120,
+                  service="Ylläpitosiivous")  # fmt: skip
+
+    assert call_reason(visit, guarded=True) == "Avain on poissa olevalla siivoojalla"
+
+
 def test_nobody_free_means_a_call(app):
     with app.app_context():
         aino, _, _, visit = make_day(mikko_busy=True)

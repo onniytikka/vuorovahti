@@ -60,10 +60,15 @@ def flag_calls(day: date) -> list[Visit]:
     return flagged
 
 
-def call_reason(visit: Visit) -> str:
-    """Why nobody can go, in Finnish, for the supervisor's call."""
+def call_reason(visit: Visit, guarded: bool = False) -> str:
+    """Why nobody can go, in Finnish, for the supervisor's call.
+
+    `guarded`: the continuity guard covers this customer (see needs_familiar()).
+    """
     if visit.customer.key_access == KeyAccess.REGULAR_CLEANER:
         return "Avain on poissa olevalla siivoojalla"
+    if guarded:
+        return "Viimeksi kävi vieras sijainen, tuttu ei ole vapaana"
     return "Ei vapaata sijaista"
 
 
@@ -105,10 +110,13 @@ def next_free_slot(visit: Visit) -> Slot | None:
     return None
 
 
-def calls_for_day(visits: list[Visit]) -> dict[int, Call]:
-    """Visit id -> reason and next free slot, for each needs_call visit in `visits`."""
+def calls_for_day(visits: list[Visit], guarded: set[int]) -> dict[int, Call]:
+    """Visit id -> reason and next free slot, for each needs_call visit in `visits`.
+
+    `guarded` are the customer ids under the continuity guard (familiar_only_customers()).
+    """
     return {
-        visit.id: Call(call_reason(visit), next_free_slot(visit))
+        visit.id: Call(call_reason(visit, visit.customer_id in guarded), next_free_slot(visit))
         for visit in visits
         if visit.status == VisitStatus.NEEDS_CALL
     }
