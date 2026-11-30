@@ -34,7 +34,8 @@
   </details>
   {% endif %}
 
-  <p class="summary">{{ visit_count }} käyntiä · {{ by_cleaner | length }} siivoojaa töissä
+  {# A div, not a p: a form inside a p ends the paragraph and pushes the button to a new line. #}
+  <div class="summary">{{ visit_count }} käyntiä · {{ by_cleaner | length }} siivoojaa töissä
     {%- if absent %} · Poissa:
       {% for cleaner in absent %}
         {{ cleaner.name }}
@@ -45,7 +46,7 @@
           <button class="btn btn-small" type="submit">Peru sairastuminen</button>
         </form>{% if not loop.last %},{% endif %}
       {% endfor %}
-    {%- endif %}</p>
+    {%- endif %}</div>
 
   {% if money.has_activity %}
   <section class="euros" aria-label="Päivän eurot">

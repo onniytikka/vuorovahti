@@ -12,6 +12,9 @@ Etusivu avaa demopäivän, jolla on lyhyt ohje "Näin kokeilet". Ilmainen palvel
 käyttämättömänä, joten ensimmäinen lataus voi kestää noin minuutin. Kirjautumista ei tarvita, ja
 "Palauta demodata" -painike aloittaa tarinan alusta.
 
+![Päivänäkymä kesken demon: Aino on sairaana, 8.30 käynti on siirretty Mikolle, 11.30 käynnille
+ehdotetaan sijaisia ja 14.30 käynti vaatii soiton](docs/screenshot.png)
+
 ## Ongelma
 
 Kotisiivousyrityksen lupaus asiakkaalle on tuttu siivooja, ja tulot tulevat laskutetuista

@@ -168,6 +168,9 @@ def test_cancel_button_returns_visits_and_reports_what_stayed(app):
     day_page = client.get(f"/?date={MONDAY.isoformat()}").get_data(as_text=True)
     assert "Peru sairastuminen" in day_page
     assert "Perutaanko sairastuminen: Aino Korhonen?" in day_page
+    # The cancel form sits in the summary; a <p> can't hold a form (browsers end the
+    # paragraph at it and the button drops to its own line), so the summary is a <div>.
+    assert '<div class="summary">' in day_page
 
     response = client.post("/absences/cancel", data=form, follow_redirects=True)
 
