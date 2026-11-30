@@ -28,6 +28,18 @@
       {% endfor %}
     {%- endif %}</p>
 
+  {% if money.has_activity %}
+  <section class="euros" aria-label="Päivän eurot">
+    <p class="euro-figures">
+      <span>Vaarassa nyt <strong>{{ euro_label(money.at_risk) }}</strong></span>
+      <span>Pelastettu <strong>{{ euro_label(money.saved) }}</strong> / {{ euro_label(money.total) }}</span>
+      <span>Soitettavia {{ money.calls }}</span>
+      <span>Lisäajo {{ euro_label(money.extra_driving) }} ({{ money.extra_minutes }} min)</span>
+    </p>
+    <p class="muted small">Demo-oletukset: 68 €/h + 12,90 €/käynti sis. alv 25,5 %, luvut ilman alv:ta. Ajoaika 21 €/h.</p>
+  </section>
+  {% endif %}
+
   {% if unassigned %}
   <section class="alert" aria-labelledby="unassigned-title">
     <h2 id="unassigned-title">Ilman tekijää ({{ unassigned | length }})</h2>

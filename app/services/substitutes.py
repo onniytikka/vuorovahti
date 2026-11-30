@@ -66,6 +66,24 @@ def hours_label(minutes: int) -> str:
     return f"{hours:g}".replace(".", ",")
 
 
+def detour_minutes(cleaner: Cleaner, visit: Visit, start: time, busy: list[Visit]) -> int:
+    """Extra driving for `cleaner` to fit `visit` at `start` into a day that has `busy`.
+
+    The visit goes between the place before it and the place after it: the previous and
+    next busy visit, or the cleaner's home area when there is none. The extra is
+    previous -> customer -> next minus driving previous -> next straight. On an otherwise
+    empty day the cleaner wouldn't drive at all, so the whole round trip counts.
+    """
+    begins = minute_of_day(start)
+    before = [v for v in busy if minute_of_day(v.start) < begins]
+    after = [v for v in busy if minute_of_day(v.start) > begins]
+    previous = max(before, key=lambda v: v.start).customer.area if before else cleaner.area
+    following = min(after, key=lambda v: v.start).customer.area if after else cleaner.area
+    area = visit.customer.area
+    straight = travel_minutes(previous, following) if busy else 0
+    return travel_minutes(previous, area) + travel_minutes(area, following) - straight
+
+
 def find_start(visit: Visit, busy: list[Visit]) -> time | None:
     """The start time at which a cleaner whose day already has `busy` could do `visit`.
 

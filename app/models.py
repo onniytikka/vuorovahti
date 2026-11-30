@@ -154,6 +154,8 @@ class VisitEvent(db.Model):
     to_cleaner_id = db.Column(db.ForeignKey("cleaners.id"), nullable=True)
     # The start before this change, only when the change moved it; the visit holds the new one.
     old_start = db.Column(db.Time, nullable=True)
+    # Reassignments only: the substitute's extra driving, fixed when the choice was made.
+    extra_travel_min = db.Column(db.Integer, nullable=True)
 
     visit = db.relationship("Visit")
     from_cleaner = db.relationship("Cleaner", foreign_keys=[from_cleaner_id])

@@ -7,9 +7,9 @@ from sqlalchemy import select
 from app.extensions import db
 from app.models import Cleaner, EventKind, Visit, VisitEvent, VisitStatus
 from app.services.calls import flag_calls
-from app.services.history import absent_cleaner
+from app.services.history import absent_cleaner, latest_by_visit
 from app.services.schedule import visits_for_day
-from app.services.substitutes import Suggestion, load_day_context
+from app.services.substitutes import Suggestion, detour_minutes, load_day_context
 from app.services.times import WEEKDAYS_FI, finnish_time
 
 
@@ -35,6 +35,9 @@ def reassign(visit: Visit, cleaner: Cleaner) -> Suggestion | None:
             from_cleaner=absent_cleaner(visit),
             to_cleaner=cleaner,
             old_start=visit.start if moved else None,
+            extra_travel_min=detour_minutes(
+                cleaner, visit, chosen.start, context.day_visits.get(cleaner.id, [])
+            ),
         )
     )
     visit.cleaner = cleaner
@@ -106,13 +109,9 @@ def send_messages(day: date) -> list[Visit]:
 def messages_for_day(visits: list[Visit], events: list[VisitEvent]) -> dict[int, str]:
     """Visit id -> customer message, for each reassigned visit in `visits`.
 
-    `events` are the day's log entries newest first, so the first REASSIGNED one per visit
-    is the latest.
+    `events` are the day's log entries newest first (see latest_by_visit()).
     """
-    latest: dict[int, VisitEvent] = {}
-    for event in events:
-        if event.kind == EventKind.REASSIGNED:
-            latest.setdefault(event.visit_id, event)
+    latest = latest_by_visit(events, EventKind.REASSIGNED)
     return {
         visit.id: customer_message(visit, latest[visit.id])
         for visit in visits

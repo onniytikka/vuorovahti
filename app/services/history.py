@@ -19,3 +19,16 @@ def absent_cleaner(visit: Visit) -> Cleaner | None:
     """Whose absence left `visit` uncovered, from the latest absence event in the log."""
     event = latest_event(visit, EventKind.CLEANER_ABSENT)
     return event.from_cleaner if event else None
+
+
+def latest_by_visit(events: list[VisitEvent], kind: str) -> dict[int, VisitEvent]:
+    """Visit id -> its latest event of `kind`.
+
+    `events` must be newest first, as events_for_day() returns them: the first one seen per
+    visit is then the latest.
+    """
+    latest: dict[int, VisitEvent] = {}
+    for event in events:
+        if event.kind == kind:
+            latest.setdefault(event.visit_id, event)
+    return latest

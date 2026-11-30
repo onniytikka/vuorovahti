@@ -71,3 +71,6 @@ td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: 
 .btn-primary:hover { background: #18573f; border-color: #18573f; }
 .sent-message { white-space: pre-wrap; font: inherit; font-size: 14px; margin: 6px 0 0; padding: 8px; background: var(--surface); border-radius: 8px; }
 .call { margin: 0 0 8px; color: var(--bad); }
+.euros { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; margin-bottom: 16px; }
+.euro-figures { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font-size: 16px; }
+.small { font-size: 12px; margin: 4px 0 0; }

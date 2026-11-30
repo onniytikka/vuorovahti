@@ -9,6 +9,7 @@ from app.extensions import db
 from app.models import Cleaner, Visit, VisitStatus
 from app.services.absences import cancel_absence, mark_absent
 from app.services.calls import calls_for_day
+from app.services.euros import day_euros, euro_label
 from app.services.reassign import messages_for_day, reassign, send_messages
 from app.services.schedule import (
     absent_cleaners,
@@ -60,6 +61,8 @@ def day_view():
         reassigned=[visit for visit in visits if visit.status == VisitStatus.REASSIGNED],
         messages=messages_for_day(visits, events),
         calls=calls_for_day(visits),
+        money=day_euros(visits, events),
+        euro_label=euro_label,
         visit_count=len(visits),
         next_with_visits=None if visits else next_day_with_visits(day),
         absent=absent_cleaners(day),
