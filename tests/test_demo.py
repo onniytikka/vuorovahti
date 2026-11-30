@@ -7,6 +7,7 @@ from sqlalchemy import select
 from app.extensions import db
 from app.models import Absence, Cleaner, Visit, VisitStatus
 from app.services.absences import mark_absent
+from app.services.calls import book_slot
 from app.services.demo import demo_day
 from app.services.reassign import reassign
 from app.services.schedule import visits_for_day
@@ -88,6 +89,7 @@ def test_guide_story_runs_end_to_end(seeded):
         assert reassign(visits[time(8, 30)], mikko) is not None  # 2. familiar Mikko
         assert visits[time(11, 30)].status == VisitStatus.UNCOVERED  # 3. a stranger may go
         assert visits[time(14, 30)].status == VisitStatus.NEEDS_CALL  # 4. key with Aino
+        assert book_slot(visits[time(14, 30)]).cleaner == aino  # 4. booked after the call
 
         mark_absent(mikko, MONDAY)  # 6. the continuity guard
         unassigned = [v for v in visits_for_day(MONDAY) if v.cleaner_id is None]

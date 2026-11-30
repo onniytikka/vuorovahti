@@ -110,6 +110,33 @@ def next_free_slot(visit: Visit) -> Slot | None:
     return None
 
 
+def book_slot(visit: Visit) -> Slot | None:
+    """After the call: moves a needs_call `visit` to the next free slot and logs it.
+
+    The slot is searched again here, not taken from the page, because it may be gone.
+    The visit gets the slot's day, start and cleaner and is planned again; the customer
+    agreed to it on the phone, so cancelling the absence later doesn't undo it. Returns
+    None, changing nothing, if the visit doesn't need a call or there is no free slot.
+    """
+    if visit.status != VisitStatus.NEEDS_CALL:
+        return None
+    slot = next_free_slot(visit)
+    if slot is None:
+        return None
+    db.session.add(
+        VisitEvent(
+            visit=visit, kind=EventKind.BOOKED, to_cleaner=slot.cleaner, old_start=visit.start
+        )
+    )
+    visit.day = slot.day
+    visit.start = slot.start
+    visit.cleaner = slot.cleaner
+    visit.status = VisitStatus.PLANNED
+    flag_calls(slot.day)  # the slot may have been another uncovered visit's only option
+    db.session.commit()
+    return slot
+
+
 def calls_for_day(visits: list[Visit], guarded: set[int]) -> dict[int, Call]:
     """Visit id -> reason and next free slot, for each needs_call visit in `visits`.
 

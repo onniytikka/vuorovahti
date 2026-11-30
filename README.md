@@ -41,7 +41,8 @@ asiakkaalle valmiiksi ja näyttää, mitä aamu maksaa euroina.
    Asiakkaalle on valmis viesti, jossa kerrotaan, kuka tulee ja milloin. Viestissä mainitaan
    myös, jos sijainen on käynyt kodissa ennenkin.
 5. Jos kukaan ei kelpaa, käynti saa tilan "Soita asiakkaalle", syyn ja seuraavan vapaan ajan
-   tutulla siivoojalla (10 arkipäivän sisällä, puolen tunnin välein). Syitä on kolme: ainoa
+   tutulla siivoojalla (10 arkipäivän sisällä, puolen tunnin välein). Kun asiakas suostuu
+   puhelimessa, "Sovittu: siirrä tähän aikaan" siirtää käynnin. Palvelin hakee ajan uudelleen. Syitä on kolme: ainoa
    avain on sairaalla siivoojalla, vapaata sijaista ei ole, tai asiakkaalla kävi viimeksi vieras
    sijainen eikä tuttu ole vapaana (jatkuvuusvahti).
 6. "Lähetä viestit ja vahvista" lähettää viestit (demossa simuloitu) ja tekee siirroista
@@ -107,7 +108,7 @@ pytest
 ruff check . && ruff format --check .
 ```
 
-128 pytest-testiä:
+pytest-testit:
 
 - Säännöt testataan tavallisilla olioilla ilman tietokantaa: sijaisten kelpoisuus ja järjestys,
   aloitusajan siirto, matka-ajat, jatkuvuusvahti, lisäajon laskenta ja eurot.
@@ -168,8 +169,8 @@ automaattisella tarkistusskriptillä, minkä jälkeen data palautettiin.
 
 - **Varmuusverkko** puuttuu: asiakkaat, joilla on vain yksi tuttu siivooja, ja heille ehdotettu
   varahenkilö.
-- **Soiton jälkeen ei ole toimintoa.** Sovittua uutta aikaa ei voi kirjata, joten käynti jää
-  tilaan "Soita asiakkaalle". Seuraava askel olisi "Sovittu: siirrä uuteen aikaan" -painike.
+- **Soitossa voi sopia vain ehdotetun ajan.** Jos asiakas haluaa jonkin muun ajan, sitä ei voi
+  vielä valita. Seuraava askel olisi lista useammasta vapaasta ajasta.
 - **Ei kirjautumista eikä CSRF-suojaa**, koska demo on julkinen. Oikeassa käytössä molemmat
   tarvitaan.
 - **Ei migraatioita.** Taulut luodaan `create_all`:lla. Jatkossa Alembic.

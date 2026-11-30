@@ -8,7 +8,7 @@ from app.extensions import db
 from app.models import Absence, Cleaner, Customer, EventKind, KeyAccess, Visit, VisitEvent
 from app.models import VisitStatus as Status
 from app.services.absences import cancel_absence, mark_absent
-from app.services.calls import call_reason, flag_calls, next_free_slot
+from app.services.calls import book_slot, call_reason, flag_calls, next_free_slot
 from app.services.reassign import reassign
 
 from .conftest import MONDAY
@@ -225,3 +225,85 @@ def test_absence_flash_counts_the_calls(app):
     response = app.test_client().post("/absences", data=form, follow_redirects=True)
 
     assert "1 vaatii soiton asiakkaalle" in response.get_data(as_text=True)
+
+
+# --- after the call: book the offered slot ---
+
+
+def test_booking_moves_the_visit_to_the_slot_and_logs_it(app):
+    with app.app_context():
+        aino, _, _, visit = flagged(key=KeyAccess.REGULAR_CLEANER)
+
+        slot = book_slot(visit)
+
+        assert (slot.day, slot.start, slot.cleaner) == (TUESDAY, time(8), aino)
+        assert (visit.day, visit.start, visit.cleaner) == (TUESDAY, time(8), aino)
+        assert visit.status == Status.PLANNED
+        [event] = events_of(EventKind.BOOKED)
+        assert (event.to_cleaner, event.old_start) == (aino, time(10))
+        assert event.summary == "Sovittu puhelimessa: siirretty tälle päivälle, Aino Korhonen"
+
+
+def test_booking_needs_a_visit_that_needs_a_call(app):
+    with app.app_context():
+        aino, _, _, visit = make_day()
+        mark_absent(aino, MONDAY)
+        assert visit.status == Status.UNCOVERED
+
+        assert book_slot(visit) is None
+        assert visit.day == MONDAY
+
+
+def test_booking_without_a_free_slot_changes_nothing(app):
+    with app.app_context():
+        aino, mikko, _, visit = flagged(mikko_busy=True)
+        aino.active = False
+        mikko.active = False
+        db.session.commit()
+
+        assert book_slot(visit) is None
+        assert (visit.day, visit.status) == (MONDAY, Status.NEEDS_CALL)
+        assert events_of(EventKind.BOOKED) == []
+
+
+def test_booked_visit_stays_when_the_absence_is_cancelled(app):
+    """The customer agreed to the new time on the phone, so it stands."""
+    with app.app_context():
+        aino, _, _, visit = flagged(key=KeyAccess.REGULAR_CLEANER)
+        book_slot(visit)
+
+        returned, _ = cancel_absence(aino, MONDAY)
+
+        assert returned == []
+        assert visit.day == TUESDAY
+
+
+def test_book_button_moves_the_visit_and_says_where(app):
+    with app.app_context():
+        _, _, _, visit = flagged(key=KeyAccess.REGULAR_CLEANER)
+        visit_id = visit.id
+    client = app.test_client()
+    page = client.get(f"/?date={MONDAY.isoformat()}").get_data(as_text=True)
+    assert "Sovittu: siirrä tähän aikaan" in page
+
+    response = client.post(f"/visits/{visit_id}/book-slot", follow_redirects=True)
+
+    text = response.get_data(as_text=True)
+    assert "Käynti siirretty: Perhe Testinen ti 1.12. klo 8.00, Aino Korhonen" in text
+
+
+def test_book_button_for_a_visit_without_a_slot_says_so(app):
+    with app.app_context():
+        aino, mikko, _, visit = flagged(mikko_busy=True)
+        aino.active = False
+        mikko.active = False
+        db.session.commit()
+        visit_id = visit.id
+
+    response = app.test_client().post(f"/visits/{visit_id}/book-slot", follow_redirects=True)
+
+    assert "Siirto ei onnistunut" in response.get_data(as_text=True)
+
+
+def test_book_unknown_visit_is_a_404(client):
+    assert client.post("/visits/99999/book-slot").status_code == 404

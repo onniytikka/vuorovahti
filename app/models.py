@@ -135,6 +135,7 @@ class EventKind:
     REASSIGNED = "reassigned"
     MESSAGE_SENT = "message_sent"
     NEEDS_CALL = "needs_call"  # nobody can take the visit: call the customer
+    BOOKED = "booked"  # after the call, moved to the offered slot (old_start = before)
     CLEANER_BACK = "cleaner_back"  # the absence was cancelled and the visit returned
 
 
@@ -173,6 +174,8 @@ class VisitEvent(db.Model):
             return line
         if self.kind == EventKind.NEEDS_CALL:
             return "Ei sijaista: soita asiakkaalle"
+        if self.kind == EventKind.BOOKED:
+            return f"Sovittu puhelimessa: siirretty tälle päivälle, {self.to_cleaner.name}"
         if self.kind == EventKind.MESSAGE_SENT:
             return "Viesti lähetetty asiakkaalle"
         if self.kind == EventKind.CLEANER_BACK:

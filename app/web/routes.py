@@ -8,7 +8,7 @@ from sqlalchemy import text
 from app.extensions import db
 from app.models import Cleaner, Visit, VisitStatus
 from app.services.absences import cancel_absence, mark_absent
-from app.services.calls import calls_for_day
+from app.services.calls import book_slot, calls_for_day
 from app.services.demo import demo_day, restart_demo
 from app.services.euros import day_euros, euro_label
 from app.services.reassign import messages_for_day, reassign, send_messages
@@ -138,6 +138,22 @@ def send_messages_route():
         messages = "viesti" if len(sent) == 1 else "viestiä"
         flash(f"{len(sent)} {messages} lähetetty asiakkaille (simuloitu). Siirrot ovat lopullisia.")
     return redirect(url_for("web.day_view", date=day.isoformat()))
+
+
+@web.post("/visits/<int:visit_id>/book-slot")
+def book_slot_route(visit_id: int):
+    """After calling the customer, the supervisor books the offered next free slot."""
+    visit = db.get_or_404(Visit, visit_id)
+    original_day = visit.day
+    slot = book_slot(visit)
+    if slot is None:
+        flash("Siirto ei onnistunut: aikaa ei enää ole tai käynti on jo hoidettu.", "error")
+    else:
+        flash(
+            f"Käynti siirretty: {visit.customer.name} {short_date(slot.day)} "
+            f"klo {finnish_time(slot.start)}, {slot.cleaner.name}."
+        )
+    return redirect(url_for("web.day_view", date=original_day.isoformat()))
 
 
 @web.post("/visits/<int:visit_id>/reassign")

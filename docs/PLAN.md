@@ -55,7 +55,9 @@ Packaging checklist:
     those moves final. "Peru sairastuminen" removes the absence: uncovered and unsent
     reassigned visits go back to the cleaner at the original start; sent ones stay with the
     substitute, because the customer has already been told.
-4. Must: exception → `needs_call` with the next free slot with a familiar cleaner.
+4. Must: exception → `needs_call` with the next free slot with a familiar cleaner. After the
+   call, "Sovittu: siirrä tähän aikaan" moves the visit to that slot (searched again on the
+   server); it stays even if the absence is cancelled.
 5. Should: euro panel for the day: revenue at risk, revenue saved, extra driving.
 6. Should: continuity guard (rule below).
 7. Must: deploy to Render, a "Palauta demodata" button, the README write-up (`/writeup`).
