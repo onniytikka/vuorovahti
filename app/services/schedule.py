@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.extensions import db
-from app.models import Absence, Cleaner, Visit, VisitEvent
+from app.models import Absence, Cleaner, Customer, Visit, VisitEvent
 
 
 def visits_for_day(day: date) -> list[Visit]:
@@ -15,7 +15,10 @@ def visits_for_day(day: date) -> list[Visit]:
     query = (
         select(Visit)
         .where(Visit.day == day)
-        .options(selectinload(Visit.customer), selectinload(Visit.cleaner))
+        .options(
+            selectinload(Visit.customer).selectinload(Customer.familiar_cleaners),
+            selectinload(Visit.cleaner),
+        )
         .order_by(Visit.start, Visit.id)
     )
     return list(db.session.scalars(query))

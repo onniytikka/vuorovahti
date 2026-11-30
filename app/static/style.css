@@ -57,3 +57,6 @@ td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: 
 .log ul { list-style: none; padding: 0; margin: 8px 0 0; }
 .log li { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .log .time { color: var(--muted); margin-right: 8px; }
+.suggestions td { padding-top: 0; }
+.suggestions ol { margin: 0 0 8px; padding-left: 20px; }
+.suggestions li { padding: 2px 0; }

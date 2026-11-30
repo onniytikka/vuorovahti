@@ -22,16 +22,34 @@
   <section class="alert" aria-labelledby="unassigned-title">
     <h2 id="unassigned-title">Ilman tekijää ({{ unassigned | length }})</h2>
     <table>
-      <thead><tr><th>Aika</th><th>Asiakas</th><th>Alue</th><th>Palvelu</th><th>Tila</th></tr></thead>
+      <thead><tr><th>Aika</th><th>Asiakas</th><th>Osoite</th><th>Palvelu</th><th>Tila</th></tr></thead>
       <tbody>
       {% for visit in unassigned %}
         <tr>
           <td class="time">{{ visit.start.strftime('%H:%M') }}–{{ visit.end.strftime('%H:%M') }}</td>
-          <td>{{ visit.customer.name }}</td>
+          <td>{{ visit.customer.name }}{% if visit.customer.notes %}<div class="note">{{ visit.customer.notes }}</div>{% endif %}</td>
           <td>{{ visit.customer.address }}</td>
           <td>{{ visit.service }}</td>
           <td><span class="badge badge-{{ visit.status }}">{{ visit.status_label }}</span></td>
         </tr>
+        {% if visit.status == 'uncovered' %}
+        <tr class="suggestions">
+          <td colspan="5">
+          {% set options = suggestions.get(visit.id, []) %}
+          {% if options %}
+            <ol>
+            {% for option in options %}
+              <li><strong>{{ option.cleaner.name }}</strong>
+                <span class="time">{{ option.start.strftime('%H:%M') }}</span>
+                <span class="muted">· {{ option.reasons | join(' · ') }}</span></li>
+            {% endfor %}
+            </ol>
+          {% else %}
+            <p class="muted">Ei sopivaa sijaista.</p>
+          {% endif %}
+          </td>
+        </tr>
+        {% endif %}
       {% endfor %}
       </tbody>
     </table>

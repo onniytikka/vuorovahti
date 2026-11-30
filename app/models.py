@@ -34,6 +34,16 @@ class Cleaner(db.Model):
         return f"<Cleaner {self.name}>"
 
 
+class KeyAccess:
+    """Allowed values of Customer.key_access: how a cleaner gets into the home."""
+
+    KEY_BOX = "key_box"
+    CUSTOMER_OPENS = "customer_opens"
+    OFFICE = "office"
+    # The only key is with the regular cleaner, so nobody else can get in when they're away.
+    REGULAR_CLEANER = "regular_cleaner"
+
+
 class Customer(db.Model):
     __tablename__ = "customers"
 
@@ -42,6 +52,7 @@ class Customer(db.Model):
     area = db.Column(db.String(40), nullable=False)
     address = db.Column(db.String(120), nullable=False)
     notes = db.Column(db.Text, nullable=False, default="")
+    key_access = db.Column(db.String(20), nullable=False, default="key_box")
 
     familiar_cleaners = db.relationship("Cleaner", secondary=customer_familiar_cleaners)
     visits = db.relationship("Visit", back_populates="customer")

@@ -16,6 +16,7 @@ from app.services.schedule import (
     unassigned,
     visits_for_day,
 )
+from app.services.substitutes import substitutes_for_day
 from app.services.times import finnish_date, helsinki_clock, helsinki_today
 
 web = Blueprint("web", __name__)
@@ -46,6 +47,7 @@ def day_view():
         next_day=day + timedelta(days=1),
         by_cleaner=group_by_cleaner(visits),
         unassigned=unassigned(visits),
+        suggestions=substitutes_for_day(day, visits),
         visit_count=len(visits),
         next_with_visits=None if visits else next_day_with_visits(day),
         absent=absent_cleaners(day),

@@ -6,8 +6,11 @@ from sqlalchemy import func, inspect, select
 from app import create_app
 from app.config import TestConfig
 from app.extensions import db
-from app.models import Cleaner, Visit
-from app.seed import build_demo_data, working_days
+from app.models import Cleaner, KeyAccess, Visit, VisitStatus
+from app.seed import PART_TIME_LATE_START, build_demo_data, working_days
+from app.services.absences import mark_absent
+from app.services.schedule import visits_for_day
+from app.services.substitutes import substitutes_for_day
 
 from .conftest import MONDAY
 
@@ -93,3 +96,36 @@ def test_init_db_creates_tables_and_is_safe_to_rerun():
     with app.app_context():
         assert "visits" in inspect(db.engine).get_table_names()
         db.drop_all()
+
+
+def test_demo_day_tells_the_story_when_aino_is_sick(seeded):
+    """The two-minute demo (docs/PLAN.md): one visit with a familiar substitute, one with
+    only strangers free, one where the key is with Aino so nobody can go."""
+    with seeded.app_context():
+        aino = db.session.scalars(select(Cleaner).where(Cleaner.name == "Aino Korhonen")).one()
+        mark_absent(aino, MONDAY)
+        visits = visits_for_day(MONDAY)
+        suggestions = substitutes_for_day(MONDAY, visits)
+
+        uncovered = [v for v in visits if v.status == VisitStatus.UNCOVERED]
+        assert len(uncovered) == 3
+        familiar, strangers_only, key_with_aino = (suggestions[v.id] for v in uncovered)
+
+        assert familiar[0].cleaner.name == "Mikko Virtanen"
+        assert "Käynyt täällä ennenkin" in familiar[0].reasons
+        assert strangers_only
+        assert all("Käynyt täällä ennenkin" not in s.reasons for s in strangers_only)
+        assert key_with_aino == []
+        assert uncovered[2].customer.key_access == KeyAccess.REGULAR_CLEANER
+
+
+def test_part_timers_leave_gaps_for_substitutes():
+    _, _, visits = build_demo_data(MONDAY, days=5)
+
+    afternoon_starts = {
+        (v.cleaner.name, v.day)
+        for v in visits
+        if v.cleaner.weekly_hours_max < 30 and v.start >= PART_TIME_LATE_START
+    }
+
+    assert afternoon_starts, "part-timers should sometimes start their day late"

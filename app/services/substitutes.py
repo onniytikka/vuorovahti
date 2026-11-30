@@ -1,0 +1,208 @@
+"""Who could take an uncovered visit instead, and why. Rules: docs/PLAN.md, "Rules"."""
+
+from dataclasses import dataclass, field
+from datetime import date, time, timedelta
+
+from sqlalchemy import func, select
+
+from app.extensions import db
+from app.models import Absence, Cleaner, KeyAccess, Visit, VisitStatus
+
+WORK_START = time(8, 0)
+WORK_END = time(17, 0)
+
+# How far the start may move to fit a substitute, in the order they are tried: on time
+# first, then the smallest move. More than 30 minutes means calling the customer.
+START_SHIFTS = (0, -15, 15, -30, 30)
+
+# Travel minutes between areas. Stands in for a routing API; good enough to rank by.
+SAME_AREA_MIN = 30
+NEIGHBOUR_MIN = 45
+FAR_MIN = 60
+NEIGHBOURS = {
+    frozenset({"Espoo", "Helsinki länsi"}),
+    frozenset({"Helsinki länsi", "Helsinki itä"}),
+    frozenset({"Helsinki länsi", "Vantaa"}),
+    frozenset({"Helsinki itä", "Vantaa"}),
+}
+
+KEY_REASONS = {
+    KeyAccess.KEY_BOX: "Avain avainboksissa",
+    KeyAccess.CUSTOMER_OPENS: "Asiakas avaa oven",
+    KeyAccess.OFFICE: "Avain toimistolta",
+}
+
+SUGGESTIONS_SHOWN = 3
+
+
+@dataclass
+class Suggestion:
+    cleaner: Cleaner
+    start: time  # may differ from the visit's planned start by up to 30 minutes
+    reasons: list[str] = field(default_factory=list)  # Finnish, shown to the supervisor
+
+
+def travel_minutes(from_area: str, to_area: str) -> int:
+    if from_area == to_area:
+        return SAME_AREA_MIN
+    if frozenset({from_area, to_area}) in NEIGHBOURS:
+        return NEIGHBOUR_MIN
+    return FAR_MIN
+
+
+def minute_of_day(moment: time) -> int:
+    """09:30 -> 570. Plain integers make 'end + travel <= next start' easy to compare."""
+    return moment.hour * 60 + moment.minute
+
+
+def clock_time(minutes: int) -> time:
+    """570 -> 09:30. The inverse of minute_of_day()."""
+    return time(minutes // 60, minutes % 60)
+
+
+def hours_label(minutes: int) -> str:
+    """Hours the Finnish way: 600 -> '10', 630 -> '10,5'."""
+    hours = round(minutes / 60, 1)
+    return f"{hours:g}".replace(".", ",")
+
+
+def find_start(visit: Visit, busy: list[Visit]) -> time | None:
+    """The start time at which a cleaner whose day already has `busy` could do `visit`.
+
+    Try each move in START_SHIFTS in order and return the first start that fits, or None
+    if none does. A start fits when:
+    - the visit begins at or after WORK_START and ends at or before WORK_END;
+    - for every visit in `busy`, the two don't overlap and there is time to travel between
+      them: travel_minutes() between the two customers' areas, both when the busy visit
+      comes before this one and when it comes after.
+
+    `visit.start` is the planned start; `visit.duration_min` stays the same when it moves.
+    """
+    planned = minute_of_day(visit.start)
+    for shift in START_SHIFTS:
+        start = planned + shift
+        end = start + visit.duration_min
+        if start < minute_of_day(WORK_START) or end > minute_of_day(WORK_END):
+            continue
+        if all(has_room(visit, start, end, other) for other in busy):
+            return clock_time(start)
+    return None
+
+
+def has_room(visit: Visit, start: int, end: int, other: Visit) -> bool:
+    """True if `other` leaves time to travel between it and `visit` placed at start..end.
+
+    Either `other` ends early enough to travel here, or this visit ends early enough to
+    travel there. If neither, they overlap or are too close.
+    """
+    travel = travel_minutes(other.customer.area, visit.customer.area)
+    other_start = minute_of_day(other.start)
+    other_end = other_start + other.duration_min
+    return other_end + travel <= start or end + travel <= other_start
+
+
+def rank_substitutes(
+    visit: Visit,
+    cleaners: list[Cleaner],
+    day_visits: dict[int, list[Visit]],
+    week_minutes: dict[int, int],
+    absent_ids: set[int],
+) -> list[Suggestion]:
+    """Everyone who could take `visit`, best first, each with Finnish reasons.
+
+    Arguments (all already loaded; this function runs no queries):
+    - day_visits: cleaner id -> that cleaner's other visits on the visit's day
+    - week_minutes: cleaner id -> minutes already booked that week (Mon-Sun)
+    - absent_ids: ids of cleaners absent on the visit's day
+
+    Nobody is eligible if the customer's key is with the regular cleaner
+    (KeyAccess.REGULAR_CLEANER). Otherwise a cleaner is eligible if they are active, not
+    absent, find_start() finds a start for them, and the visit keeps them within
+    weekly_hours_max (exactly at the limit is allowed).
+
+    Order: knows the home first (in visit.customer.familiar_cleaners), whatever else is
+    true; then same area as the customer; then fewest minutes that week; then name, so the
+    order is stable.
+
+    Reasons, in this order, only those that apply:
+    - "Käynyt täällä ennenkin"
+    - "Sama alue"
+    - "Alkaa 15 min aiemmin" / "Alkaa 15 min myöhemmin" (when the start moved)
+    - "Viikolla 10 / 37 h" (hours booked before this visit, using hours_label(), / max)
+    - the key reason from KEY_REASONS
+    """
+    home = visit.customer
+    if home.key_access == KeyAccess.REGULAR_CLEANER:
+        return []
+
+    ranked: list[tuple[tuple, Suggestion]] = []
+    for cleaner in cleaners:
+        if not cleaner.active or cleaner.id in absent_ids:
+            continue
+        booked = week_minutes.get(cleaner.id, 0)
+        if booked + visit.duration_min > cleaner.weekly_hours_max * 60:
+            continue
+        start = find_start(visit, day_visits.get(cleaner.id, []))
+        if start is None:
+            continue
+
+        knows_home = cleaner in home.familiar_cleaners
+        same_area = cleaner.area == home.area
+        moved = minute_of_day(start) - minute_of_day(visit.start)
+        reasons = []
+        if knows_home:
+            reasons.append("Käynyt täällä ennenkin")
+        if same_area:
+            reasons.append("Sama alue")
+        if moved < 0:
+            reasons.append(f"Alkaa {-moved} min aiemmin")
+        elif moved > 0:
+            reasons.append(f"Alkaa {moved} min myöhemmin")
+        reasons.append(f"Viikolla {hours_label(booked)} / {cleaner.weekly_hours_max} h")
+        reasons.append(KEY_REASONS[home.key_access])
+
+        # False sorts before True, so "not knows_home" puts familiar cleaners first. Tuples
+        # compare one item at a time: area only matters between equally familiar cleaners.
+        sort_key = (not knows_home, not same_area, booked, cleaner.name)
+        ranked.append((sort_key, Suggestion(cleaner, start, reasons)))
+
+    ranked.sort(key=lambda pair: pair[0])
+    return [suggestion for _, suggestion in ranked]
+
+
+def week_bounds(day: date) -> tuple[date, date]:
+    """Monday and Sunday of the week `day` is in."""
+    monday = day - timedelta(days=day.weekday())
+    return monday, monday + timedelta(days=6)
+
+
+def substitutes_for_day(day: date, visits: list[Visit]) -> dict[int, list[Suggestion]]:
+    """Visit id -> the top suggestions, for each uncovered visit in `visits` (the day's).
+
+    Loads everything the rule needs in three queries, however many visits are uncovered.
+    """
+    uncovered = [v for v in visits if v.status == VisitStatus.UNCOVERED]
+    if not uncovered:
+        return {}
+
+    cleaners = list(db.session.scalars(select(Cleaner).order_by(Cleaner.name)))
+    absent_ids = set(db.session.scalars(select(Absence.cleaner_id).where(Absence.day == day)))
+    monday, sunday = week_bounds(day)
+    week_minutes = dict(
+        db.session.execute(
+            select(Visit.cleaner_id, func.sum(Visit.duration_min))
+            .where(Visit.day.between(monday, sunday), Visit.cleaner_id.is_not(None))
+            .group_by(Visit.cleaner_id)
+        ).all()
+    )
+    day_visits: dict[int, list[Visit]] = {}
+    for visit in visits:
+        if visit.cleaner_id is not None:
+            day_visits.setdefault(visit.cleaner_id, []).append(visit)
+
+    return {
+        visit.id: rank_substitutes(visit, cleaners, day_visits, week_minutes, absent_ids)[
+            :SUGGESTIONS_SHOWN
+        ]
+        for visit in uncovered
+    }

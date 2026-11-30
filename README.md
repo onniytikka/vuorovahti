@@ -69,7 +69,7 @@ _Täydennä: mitä testit kattavat ja mitä testasin käsin._
       käyntejä), päivänäkymä, terveystarkistus, testit, Docker, CI
 - [x] Poissaolon kirjaus: siivooja merkitään sairaaksi päiväksi → hänen käyntinsä muuttuvat
       tilaan "Ilman tekijää", ja muutos kirjataan tapahtumalokiin
-- [ ] Sijaisehdotukset perusteluineen: tuttu siivooja ensin, sama alue, vapaa matka-ajat ja
+- [x] Sijaisehdotukset perusteluineen: tuttu siivooja ensin, sama alue, vapaa matka-ajat ja
       ±30 min huomioiden, viikkotunnit eivät ylity, avainten saatavuus
 - [ ] Siirto yhdellä klikkauksella: käynti sijaiselle, tapahtuma lokiin, valmis viesti asiakkaalle
 - [ ] Poikkeus: ei sopivaa sijaista tai avain poissa olevalla → "Soita asiakkaalle" ja seuraava
