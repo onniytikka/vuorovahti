@@ -58,7 +58,7 @@ jobs:
       - name: Health check
         run: curl --fail --silent http://localhost:8000/health
       - name: Day view renders with demo data
-        run: curl --fail --silent http://localhost:8000/ | grep -q "Vuorovahti"
+        run: curl --fail --silent --location http://localhost:8000/ | grep -q "Näin kokeilet"
       - name: Logs on failure
         if: failure()
         run: docker compose logs

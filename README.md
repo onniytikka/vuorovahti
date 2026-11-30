@@ -14,12 +14,38 @@ käyttämättömänä, joten ensimmäinen lataus voi kestää noin minuutin. Kir
 
 ## Ongelma
 
-_Täydennä: mikä työnjohtajan arjessa on hankalaa, kun joku sairastuu, ja mitä Vuorovahti
-helpottaa._
+Kotisiivousyrityksen lupaus asiakkaalle on tuttu siivooja, ja tulot tulevat laskutetuista
+tunneista. Kun siivooja ilmoittaa aamulla olevansa sairas, molemmat ovat vaarassa. Työnjohtajan
+pitää nopeasti selvittää, mitkä käynnit jäävät ilman tekijää ja kuka voi tuurata: kenellä on
+aikaa matkoineen, kuka mahtuu viikkotunteihinsa, pääseekö sijainen sisään ja tunteeko asiakas
+hänet ennestään. Lisäksi asiakkaalle pitää kertoa muutoksesta. Jokainen käynti, jolle ei löydy
+tekijää, on menetettyä liikevaihtoa.
+
+Vuorovahti tekee nämä tarkistukset, ehdottaa sijaisia perusteluineen, kirjoittaa viestin
+asiakkaalle valmiiksi ja näyttää, mitä aamu maksaa euroina.
 
 ## Työnkulku
 
-_Täydennä, kun valmis: askel askeleelta, mitä työnjohtaja tekee ja mitä sovellus tekee._
+1. Työnjohtaja avaa päivänäkymän: käynnit siivoojittain ja yhteenveto ylhäällä.
+2. Hän merkitsee sairastuneen siivoojan sairaaksi. Tämän päivän käynnit siirtyvät tilaan
+   "Ilman tekijää", ja muutos kirjataan tapahtumalokiin.
+3. Jokaiselle käynnille sovellus ehdottaa enintään kolme sijaista. Kelpaava sijainen on
+   aktiivinen ja paikalla, ehtii käynnille matkoineen työpäivän (8–17) sisällä ja mahtuu
+   viikkotunteihinsa. Aloitus saa siirtyä enintään 30 minuuttia. Järjestys: kodin tunteva
+   ensin, sitten sama alue, sitten vähiten viikkotunteja. Jokaisella ehdotuksella on perustelut,
+   esim. "Käynyt täällä ennenkin · Sama alue · Alkaa 15 min myöhemmin · Viikolla 26 / 37 h".
+4. "Siirrä" antaa käynnin sijaiselle. Palvelin tarkistaa säännöt uudelleen ja kirjaa siirron.
+   Asiakkaalle on valmis viesti, jossa kerrotaan, kuka tulee ja milloin. Viestissä mainitaan
+   myös, jos sijainen on käynyt kodissa ennenkin.
+5. Jos kukaan ei kelpaa, käynti saa tilan "Soita asiakkaalle", syyn ja seuraavan vapaan ajan
+   tutulla siivoojalla (10 arkipäivän sisällä, puolen tunnin välein). Syitä on kolme: ainoa
+   avain on sairaalla siivoojalla, vapaata sijaista ei ole, tai asiakkaalla kävi viimeksi vieras
+   sijainen eikä tuttu ole vapaana (jatkuvuusvahti).
+6. "Lähetä viestit ja vahvista" lähettää viestit (demossa simuloitu) ja tekee siirroista
+   lopullisia. "Peru sairastuminen" palauttaa siivoojalle ne käynnit, joista asiakkaalle ei ole
+   vielä viestitty.
+7. Europaneeli näyttää vaarassa olevan liikevaihdon, pelastetun osuuden, soitettavat asiakkaat ja
+   sijaisten lisäajon kustannuksen.
 
 ## Tekniikka
 
@@ -78,7 +104,23 @@ pytest
 ruff check . && ruff format --check .
 ```
 
-_Täydennä: mitä testit kattavat ja mitä testasin käsin._
+128 pytest-testiä:
+
+- Säännöt testataan tavallisilla olioilla ilman tietokantaa: sijaisten kelpoisuus ja järjestys,
+  aloitusajan siirto, matka-ajat, jatkuvuusvahti, lisäajon laskenta ja eurot.
+- Palvelut ja reitit testataan tietokantaa vasten: tilamuutokset, lokitapahtumat, viestit,
+  peruminen, seuraava vapaa aika ja sivun sisältö. Paikallisesti testit ajetaan SQLitellä
+  muistissa, CI:ssä oikeaa PostgreSQL 16:ta vasten.
+- Virhetapaukset: tuplaklikkaus, vanhentunut sivu, kelpaamaton sijainen, jo lähetetty viesti,
+  puuttuva siivooja (400), tuntematon käynti (404) ja GET-pyyntö lomakkeen osoitteeseen (405).
+- Demon tarina ajetaan testissä päästä päähän siemendatalla, joten ohjeen askeleet pysyvät
+  totena.
+- CI (GitHub Actions) ajaa ruffin, testit PostgreSQL:ää vasten ja savutestin, joka käynnistää
+  koko Docker-pinon.
+
+Käsin: kävin demon läpi selaimessa paikallisesti. Siitä syntyivät viestien lähetys ja
+sairastumisen peruminen. Julkaistulla sivulla koko tarina käytiin läpi 30.11.
+automaattisella tarkistusskriptillä, minkä jälkeen data palautettiin.
 
 ## Roadmap
 
@@ -97,17 +139,47 @@ _Täydennä: mitä testit kattavat ja mitä testasin käsin._
 - [x] Jatkuvuusvahti: jos asiakkaalla kävi viimeksi vieras sijainen, vain tuttu siivooja tai soitto
 - [x] Julkaisu Renderiin ja "Palauta demodata" -painike
 - [ ] Varmuusverkko: asiakkaat, joilla on vain yksi tuttu siivooja, ja ehdotettu varahenkilö
-- [ ] Kuvaus: tärkeimmät valinnat, testaus ja keskeneräiset asiat
+- [x] Kuvaus: tärkeimmät valinnat, testaus ja keskeneräiset asiat
 
 ## Tärkeimmät valinnat
 
-_Täydennä._
+1. **Säännöt ovat tavallisia funktioita, eivät reittejä.** Esimerkiksi sijaisten järjestys
+   (`rank_substitutes`) ottaa valmiiksi ladatun datan eikä tee kyselyjä, joten sen voi testata
+   ilman tietokantaa. Hinta: data ladataan etukäteen yhdessä paikassa (`load_day_context`), ja
+   funktioilla on enemmän parametreja.
+2. **Palvelin päättää, ei sivu.** Siirrossa lomake lähettää vain siivoojan, ja palvelin ajaa
+   säännöt uudelleen. Aloitusaika tulee säännöistä, ei lomakkeesta. Vanhentunut sivu tai
+   tuplaklikkaus ei siksi riko mitään. Hinta: yksi ylimääräinen laskenta jokaisella klikkauksella.
+3. **Mikä tallennetaan, mikä lasketaan.** Tilamuutokset ja sijaisen lisäajo tallennetaan
+   tapahtumina, koska ne ovat päätöksen hetken tosiasioita. Soiton syy, seuraava vapaa aika ja
+   jatkuvuusvahdin tila lasketaan sivua näytettäessä, joten ne eivät vanhene. Hinta: sivun
+   lataus tekee enemmän kyselyjä, kun soitettavia käyntejä on useita.
+4. **Luonnos ja lähetys erikseen.** Siirto on luonnos, kunnes viestit lähetetään. Lähetetty
+   muutos jää voimaan, vaikka sairastuminen peruttaisiin, koska asiakkaalle on jo kerrottu.
+   Hinta: yksi klikkaus lisää työnjohtajalle.
+5. **Yksinkertaiset oletukset, jotka näkyvät.** Matka-ajat tulevat pienestä taulukosta (sama
+   alue 30 min, naapurialue 45, kaukana 60) reitityspalvelun sijaan. Hinnat ja palkkakustannus
+   ovat demo-oletuksia, jotka on merkitty sivulle. Rahat lasketaan `Decimal`illa.
 
 ## Keskeneräistä
 
-_Täydennä._
+- **Varmuusverkko** puuttuu: asiakkaat, joilla on vain yksi tuttu siivooja, ja heille ehdotettu
+  varahenkilö.
+- **Soiton jälkeen ei ole toimintoa.** Sovittua uutta aikaa ei voi kirjata, joten käynti jää
+  tilaan "Soita asiakkaalle". Seuraava askel olisi "Sovittu: siirrä uuteen aikaan" -painike.
+- **Ei kirjautumista eikä CSRF-suojaa**, koska demo on julkinen. Oikeassa käytössä molemmat
+  tarvitaan.
+- **Ei migraatioita.** Taulut luodaan `create_all`:lla. Jatkossa Alembic.
+- **Kyselyt:** asiakkaan edellinen käynti haetaan lataamalla koko historia, ja seuraavan vapaan
+  ajan haku tekee kyselyt päivä kerrallaan. Isommalla datalla ne kannattaa yhdistää.
+- **Samanaikaiset siirrot** tarkistetaan vain tilasta. Kahden työnjohtajan yhtäaikaiseen
+  klikkaukseen tarvittaisiin rivilukko tai ehdollinen päivitys.
+- Matka-ajat korvattaisiin reitityspalvelulla ja simuloitu lähetys tekstiviestirajapinnalla.
+- Jatkoideoita: vapaa kapasiteetti alueittain myynnille, asiakkaan oma linkki ajan
+  vaihtamiseen ja tekoälyn luonnostelemat viestit.
 
 ## Tekoälyn käyttö
 
-Rakennettu tekoälyavusteisesti (Claude Code). Suunnittelin ja tarkistin jokaisen muutoksen ja
-hyväksyin sen itse.
+Rakennettu tekoälyavusteisesti. Claude Code kirjoitti suurimman osan koodista. Minä päätin, mitä
+rakennetaan ja missä järjestyksessä, kokeilin sovellusta selaimessa ja hyväksyin jokaisen
+muutoksen ennen committia.
