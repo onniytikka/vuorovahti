@@ -6,7 +6,7 @@ Selaimessa toimiva demo kotisiivousyrityksen päivittäiseen työnjohtoon. Kun s
 aamulla olevansa sairaana, Vuorovahti näyttää, mitkä käynnit jäävät ilman tekijää, ehdottaa
 sopivia sijaisia ja auttaa ilmoittamaan asiakkaalle.
 
-**Demo:** _linkki lisätään julkaisun jälkeen_ · Kaikki tiedot ovat kuvitteellisia.
+**Demo:** https://vuorovahti.onrender.com · Kaikki tiedot ovat kuvitteellisia.
 
 Etusivu avaa demopäivän, jolla on lyhyt ohje "Näin kokeilet". Ilmainen palvelin nukkuu
 käyttämättömänä, joten ensimmäinen lataus voi kestää noin minuutin. Kirjautumista ei tarvita, ja
@@ -95,7 +95,7 @@ _Täydennä: mitä testit kattavat ja mitä testasin käsin._
       vapaa aika tutulla siivoojalla
 - [x] Päivän eurot: vaarassa oleva ja pelastettu liikevaihto sekä lisäajo
 - [x] Jatkuvuusvahti: jos asiakkaalla kävi viimeksi vieras sijainen, vain tuttu siivooja tai soitto
-- [ ] Julkaisu Renderiin ja "Palauta demodata" -painike
+- [x] Julkaisu Renderiin ja "Palauta demodata" -painike
 - [ ] Varmuusverkko: asiakkaat, joilla on vain yksi tuttu siivooja, ja ehdotettu varahenkilö
 - [ ] Kuvaus: tärkeimmät valinnat, testaus ja keskeneräiset asiat
 
