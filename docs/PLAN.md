@@ -5,10 +5,49 @@ billable hours. A sick cleaner in the morning threatens both. Every screen shoul
 two things: who the customer already knows, and what the morning costs in euros. Most applicants
 will build "find a free cleaner"; this demo shows the business reasons behind each choice.
 
+## Finish line: Thu 3.12 at 23:59 (aim to submit Thu by 18:00)
+
+Status Mon 30.11: items 1-2 work (52 tests pass, ruff clean); Onni commits item 2 before item 3
+starts. Rule from now on: finish the whole workflow first, then polish. Nothing new after
+Wed 18:00. One commit per item.
+
+| When | Item | Notes |
+| --- | --- | --- |
+| Mon | 3. Reassign + customer message | No coach mode (time). Afterwards `/explain`, `/quiz`. |
+| Tue morning | 4. `needs_call` + next free slot | No coach mode. Key with the absent cleaner and "nobody fits" both end here. |
+| Tue afternoon | 5. Euro panel | Treat as Must: it is the headline number of the demo. |
+| Tue evening | 6. Continuity guard | Small rule, so coach mode: Onni writes the filter. |
+| Wed morning | Polish, reset button, deploy (item 7) | Checklists below. |
+| Wed afternoon | Write-up (`/writeup`), whole-app `/review`, two-minute demo on the live URL | |
+| Cut | 8. Backup coverage | Only if all above is done by Wed noon; otherwise one line in "Keskeneräistä". |
+
+Polish checklist (the evaluator's first five minutes):
+- Opening the site always leads to the demo story. Evaluators may open it days later or at a
+  weekend, when "today" is not the seeded demo day: show a clear "Avaa demopäivä" link or go
+  there by default.
+- A short guide box on the demo day: "Näin kokeilet: 1. Merkitse Aino Korhonen sairaaksi ..."
+  (the steps of the two-minute demo) and "Kaikki tiedot ovat kuvitteellisia".
+- "Palauta demodata" button (POST + confirm): reseeds from today and opens the demo day.
+- Every action gives a Finnish flash message; statuses and button labels are consistent; empty
+  states make sense.
+- Euro figures are labelled as demo assumptions.
+- Works at phone width; wide tables scroll inside their own box.
+- No real company or person names, no secrets; README run instructions work from a fresh clone.
+
+Packaging checklist:
+- CI green on main.
+- Render from `render.yaml` (Onni creates the account and connects the repo himself). The free
+  service sleeps when idle, so the first load can take up to a minute: say so in the submission.
+  The free database expires after 30 days.
+- README: demo link at the top, one screenshot of the day view mid-demo (`docs/screenshot.png`),
+  the "Kuvaus" sections filled by `/writeup`, "Tekoälyn käyttö" kept.
+- Submission text: demo link; "no login needed: the demo is public, all data is fictional and
+  'Palauta demodata' restores it"; repo link; the short write-up from `/writeup`.
+
 ## Build order (Must before Should before Could)
 
-1. Must: mark a cleaner absent for a day → their visits that day become `uncovered`; log it.
-2. Must: rank substitutes for an uncovered visit (rules below), each with Finnish reasons.
+1. Done. Must: mark a cleaner absent for a day → their visits that day become `uncovered`; log it.
+2. Done. Must: rank substitutes for an uncovered visit (rules below), each with Finnish reasons.
    Onni writes the ranking himself: `/next-step coach`.
 3. Must: reassign in one click → `reassigned`, logged, ready message for the customer (template).
 4. Must: exception → `needs_call` with the next free slot with a familiar cleaner.
