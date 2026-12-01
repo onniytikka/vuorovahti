@@ -187,3 +187,9 @@ automaattisella tarkistusskriptillä, minkä jälkeen data palautettiin.
 Rakennettu tekoälyavusteisesti. Claude Code kirjoitti suurimman osan koodista. Minä päätin, mitä
 rakennetaan ja missä järjestyksessä, kokeilin sovellusta selaimessa ja hyväksyin jokaisen
 muutoksen ennen committia.
+
+## Oikeudet
+
+© 2026 Onni Tikka. Kaikki oikeudet pidätetään. Koodia saa lukea, ajaa omalla koneella ja
+kokeilla demossa ennakkotehtävän arviointia varten. Muu käyttö, kuten kopiointi tai käyttö
+kaupallisessa tuotteessa, vaatii kirjallisen luvan. Ks. [LICENSE](LICENSE).
