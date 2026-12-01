@@ -78,6 +78,13 @@ def test_header_has_the_reset_button(seeded):
     assert "Palauta demodata" in page
 
 
+def test_footer_names_the_owner(seeded):
+    """The public demo is what evaluators see, so it carries the copyright notice too."""
+    page = seeded.test_client().get(f"/?date={MONDAY.isoformat()}").get_data(as_text=True)
+
+    assert "© 2026 Onni Tikka, kaikki oikeudet pidätetään" in page
+
+
 def test_guide_story_runs_end_to_end(seeded):
     """The steps in the guide box, in order, on the seeded data."""
     with seeded.app_context():
